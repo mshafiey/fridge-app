@@ -20,3 +20,7 @@ Scaffold only. The user will explain the details in a session opened in this fol
 ## How to answer
 - Short and simple. Plain, everyday English (the user's second language).
 - Long topic: split into numbered parts, one short line each. Explain a part only when asked.
+
+## Code and decisions
+- Follow `docs/code-style.md` — small, clean, clear.
+- Every important decision → new ADR in `docs/adr/` (copy `template.md`).
