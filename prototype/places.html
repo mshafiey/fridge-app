@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Places · Fridge App</title>
+<link rel="stylesheet" href="style.css">
+<script src="app.js"></script>
+</head>
+<body>
+<nav aria-label="Main">
+  <p class="brand">Fridge App</p>
+  <a href="#" class="later" aria-disabled="true">Dashboard</a>
+  <a href="fridges.html">Fridges</a>
+  <a href="places.html" aria-current="page">Places</a>
+  <a href="people.html">People</a>
+  <p class="who">Signed in through Cloudflare Access as sara@example.com</p>
+</nav>
+<main>
+  <header>
+    <div>
+      <h1>Places</h1>
+      <p>Where the fridges stand. The map point is kept to add outside temperature later.</p>
+    </div>
+    <button id="add" class="primary">Add place</button>
+  </header>
+  <table>
+    <thead><tr><th>Place</th><th>Map point</th><th class="num">Fridges</th><th></th></tr></thead>
+    <tbody></tbody>
+  </table>
+</main>
+
+<dialog data-add-title="Add place">
+  <form method="dialog">
+    <h2></h2>
+    <label>Name <input name="name" required placeholder="Shop Mitte"></label>
+    <label>Address <input name="address" required></label>
+    <div class="row">
+      <label>Latitude <input name="lat" type="number" step="0.0001" min="-90" max="90"></label>
+      <label>Longitude <input name="lng" type="number" step="0.0001" min="-180" max="180"></label>
+    </div>
+    <div class="actions">
+      <button type="button" class="plain cancel">Cancel</button>
+      <button class="primary">Save place</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+  setupPage({
+    rows: places,
+    render: (p) => `<tr>
+      <td>${esc(p.name)}<span class="sub">${esc(p.address)}</span></td>
+      <td class="band-label">${p.lat ?? "–"}, ${p.lng ?? "–"}</td>
+      <td class="num">${fridges.filter((f) => f.placeId === p.id).length}</td>
+      <td><button class="link" data-edit="${p.id}">Edit</button></td>
+    </tr>`,
+    fill: (el, p) => { for (const k of ["name", "address", "lat", "lng"]) el[k].value = p[k] ?? ""; },
+    read: (el) => ({
+      name: el.name.value, address: el.address.value,
+      lat: el.lat.value ? Number(el.lat.value) : null,
+      lng: el.lng.value ? Number(el.lng.value) : null,
+    }),
+  });
+</script>
+</body>
+</html>

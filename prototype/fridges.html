@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fridges · Fridge App</title>
+<link rel="stylesheet" href="style.css">
+<script src="app.js"></script>
+</head>
+<body>
+<nav aria-label="Main">
+  <p class="brand">Fridge App</p>
+  <a href="#" class="later" aria-disabled="true">Dashboard</a>
+  <a href="fridges.html" aria-current="page">Fridges</a>
+  <a href="places.html">Places</a>
+  <a href="people.html">People</a>
+  <p class="who">Signed in through Cloudflare Access as sara@example.com</p>
+</nav>
+<main>
+  <header>
+    <div>
+      <h1>Fridges</h1>
+      <p>Every fridge we watch, its place and its safe temperature.</p>
+    </div>
+    <button id="add" class="primary">Add fridge</button>
+  </header>
+  <table>
+    <thead><tr><th>Fridge</th><th>Place</th><th>Safe range</th><th>Sensor</th><th></th></tr></thead>
+    <tbody></tbody>
+  </table>
+</main>
+
+<dialog data-add-title="Add fridge">
+  <form method="dialog">
+    <h2></h2>
+    <label>Name <input name="name" required placeholder="Walk-in cooler"></label>
+    <div class="row">
+      <label>Brand <input name="brand" required></label>
+      <label>Model <input name="model"></label>
+    </div>
+    <label>Place <select name="placeId" required></select></label>
+    <div class="row">
+      <label>Lowest safe °C <input name="min" type="number" step="0.5" required></label>
+      <label>Highest safe °C <input name="max" type="number" step="0.5" required></label>
+    </div>
+    <label>Sensor ID <small>Printed on the sensor. It gets its own certificate.</small><input name="sensor" required></label>
+    <label><span><input name="active" type="checkbox" checked> Watch this fridge</span></label>
+    <div class="actions">
+      <button type="button" class="plain cancel">Cancel</button>
+      <button class="primary">Save fridge</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+  const scale = (t) => ((t + 25) / 40) * 100; // band covers -25..15 °C
+  document.querySelector("[name=placeId]").innerHTML =
+    places.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join("");
+
+  setupPage({
+    rows: fridges,
+    render: (f) => `<tr>
+      <td>${esc(f.name)}<span class="sub">${esc(f.brand)} ${esc(f.model)}</span></td>
+      <td>${esc(byId(places, f.placeId).name)}</td>
+      <td><div class="band" title="${f.min} to ${f.max} °C"><span style="left:${scale(f.min)}%;width:${scale(f.max) - scale(f.min)}%"></span></div>
+          <span class="band-label">${f.min} to ${f.max} °C</span></td>
+      <td>${esc(f.sensor)} ${f.active ? "" : '<span class="tag off">Not watched</span>'}</td>
+      <td><button class="link" data-edit="${f.id}">Edit</button></td>
+    </tr>`,
+    fill: (el, f) => {
+      for (const k of ["name", "brand", "model", "placeId", "min", "max", "sensor"]) el[k].value = f[k];
+      el.active.checked = f.active;
+    },
+    read: (el) => ({
+      name: el.name.value, brand: el.brand.value, model: el.model.value,
+      placeId: Number(el.placeId.value),
+      min: Number(el.min.value), max: Number(el.max.value),
+      sensor: el.sensor.value, active: el.active.checked,
+    }),
+  });
+</script>
+</body>
+</html>

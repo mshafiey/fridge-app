@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>People · Fridge App</title>
+<link rel="stylesheet" href="style.css">
+<script src="app.js"></script>
+</head>
+<body>
+<nav aria-label="Main">
+  <p class="brand">Fridge App</p>
+  <a href="#" class="later" aria-disabled="true">Dashboard</a>
+  <a href="fridges.html">Fridges</a>
+  <a href="places.html">Places</a>
+  <a href="people.html" aria-current="page">People</a>
+  <p class="who">Signed in through Cloudflare Access as sara@example.com</p>
+</nav>
+<main>
+  <header>
+    <div>
+      <h1>People</h1>
+      <p>Who can use the app, and who gets alerts for which places.</p>
+    </div>
+    <button id="add" class="primary">Add person</button>
+  </header>
+  <table>
+    <thead><tr><th>Person</th><th>Role</th><th>Alerts for</th><th>Telegram</th><th></th></tr></thead>
+    <tbody></tbody>
+  </table>
+</main>
+
+<dialog data-add-title="Add person">
+  <form method="dialog">
+    <h2></h2>
+    <label>Name <input name="name" required></label>
+    <label>Email <small>Must match the email they sign in with on Cloudflare Access.</small><input name="email" type="email" required></label>
+    <div class="row">
+      <label>Role
+        <select name="role"><option>Admin</option><option>Manager</option><option>Viewer</option></select>
+      </label>
+      <label>Telegram <input name="telegram" placeholder="@username"></label>
+    </div>
+    <label>Alerts for places <small>Hold Ctrl to pick more than one.</small>
+      <select name="placeIds" multiple size="3"></select>
+    </label>
+    <div class="actions">
+      <button type="button" class="plain cancel">Cancel</button>
+      <button class="primary">Save person</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+  document.querySelector("[name=placeIds]").innerHTML =
+    places.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join("");
+
+  setupPage({
+    rows: people,
+    render: (u) => `<tr>
+      <td>${esc(u.name)}<span class="sub">${esc(u.email)}</span></td>
+      <td><span class="tag">${esc(u.role)}</span></td>
+      <td>${u.placeIds.map((id) => esc(byId(places, id).name)).join(", ") || "None"}</td>
+      <td>${u.telegram ? esc(u.telegram) : '<span class="sub">Not set, no alerts</span>'}</td>
+      <td><button class="link" data-edit="${u.id}">Edit</button></td>
+    </tr>`,
+    fill: (el, u) => {
+      for (const k of ["name", "email", "role", "telegram"]) el[k].value = u[k];
+      for (const o of el.placeIds.options) o.selected = u.placeIds.includes(Number(o.value));
+    },
+    read: (el) => ({
+      name: el.name.value, email: el.email.value, role: el.role.value, telegram: el.telegram.value,
+      placeIds: [...el.placeIds.selectedOptions].map((o) => Number(o.value)),
+    }),
+  });
+</script>
+</body>
+</html>
