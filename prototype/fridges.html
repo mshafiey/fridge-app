@@ -65,7 +65,7 @@
       <td><div class="band" title="${f.min} to ${f.max} °C"><span style="left:${scale(f.min)}%;width:${scale(f.max) - scale(f.min)}%"></span></div>
           <span class="band-label">${f.min} to ${f.max} °C</span></td>
       <td>${esc(f.sensor)} ${f.active ? "" : '<span class="tag off">Not watched</span>'}</td>
-      <td><button class="link" data-edit="${f.id}">Edit</button></td>
+      <td><button class="link" data-edit="${f.id}">Edit</button> · <a href="#" title="Fake in prototype">Certificate</a></td>
     </tr>`,
     fill: (el, f) => {
       for (const k of ["name", "brand", "model", "placeId", "min", "max", "sensor"]) el[k].value = f[k];

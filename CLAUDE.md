@@ -19,6 +19,7 @@ Planning. Product details below; open items not decided yet.
 - Sensors send temperature + humidity on a fixed interval (interval decided later, once we have data).
 - Fast notification to the responsible person when something is wrong. First channel: Telegram bot (ADR-0011).
 - Alerts: reading outside the safe range, and "sensor silent" after 3 missed readings.
+- Adding a fridge: an Admin registers the fridge and sensor ID; the app issues the sensor certificate (ADR-0013). Admin UI stays simple; API and secure link matter most.
 - Sensors buffer readings when offline and send them later. Each reading has its own time and ID; saving is idempotent (no duplicates).
 - Sensors are faked by a simulator app for now; it also works as the load tester (thousands of readings per second).
 - Redpanda stays in step 1: the goal is a best-practice microservice design that holds under load tests.

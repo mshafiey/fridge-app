@@ -16,5 +16,6 @@ Short notes on **what** we decided and **why**.
 | [0010](0010-grpc-mtls-sensors.md) | Sensors talk to ingest over gRPC + mTLS | ♻️ Replaced by 0012 |
 | [0011](0011-telegram-notifications.md) | Telegram bot for first notifications | ✅ Accepted |
 | [0012](0012-mqtt-mtls-sensors.md) | Sensors use MQTT over mTLS | ✅ Accepted |
+| [0013](0013-sensor-provisioning.md) | Simple sensor provisioning by admin | ✅ Accepted |
 
 ➕ New ADR: copy [`template.md`](template.md), use the next number, add a row above.
