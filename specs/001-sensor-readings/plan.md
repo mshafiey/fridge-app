@@ -11,6 +11,7 @@ simulator ──MQTT+mTLS──▶ Mosquitto ──▶ ingest (Go) ──▶ Red
 
 ## 📁 Repo layout
 ```
+contracts/     JSON Schema of every message (shared by all services)
 ingest/        Go service: MQTT → Redpanda
 worker/        Python service: Redpanda → DB, migrations
 simulator/     Go app: fake sensors, quick + load tests, result file
@@ -38,6 +39,8 @@ Sensor → broker:
 ```
 Ingest → Redpanda adds `sensor_id` and `received_at`.
 
+Schemas: `contracts/reading.schema.json` and `contracts/queued-reading.schema.json`. Go and Python tests validate their messages against them.
+
 ## 🗄️ Data
 ```sql
 places   (id, name, address, lat, lng)
@@ -60,6 +63,7 @@ INDEX readings (fridge_id, measured_at DESC)
 | `DATABASE_URL` | `postgres://acme:…@db/acme` |
 
 ## 🧪 Tests
+- **Contract:** each service checks the messages it writes and reads against `contracts/`.
 - **Unit:** ingest validation (good, bad JSON, limits, future time); worker batch insert and duplicate drop.
 - **Quick test** (`make check`, under 1 min): compose up, simulator `quick` (100 readings), check all stored once, plus:
   - client without cert is refused;
@@ -76,6 +80,7 @@ INDEX readings (fridge_id, measured_at DESC)
 - Many simulator certs: signed in memory, so thousands take seconds.
 
 ## 🗂️ ADRs
-- **New ADR:** the worker, not ingest, drops unknown sensors (ingest never touches the DB). Updates ADR-0012 point 5.
-- **New ADR:** plain SQL migrations run by `worker migrate`.
-- **New ADR:** simulator in Go (fast enough for thousands of readings per second).
+- ADR-0014: the worker drops unknown sensors (updates ADR-0012).
+- ADR-0015: plain SQL migrations run by `worker migrate`.
+- ADR-0016: simulator in Go.
+- ADR-0017: one repo, separate services, JSON Schema contracts.

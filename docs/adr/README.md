@@ -17,5 +17,9 @@ Short notes on **what** we decided and **why**.
 | [0011](0011-telegram-notifications.md) | Telegram bot for first notifications | ✅ Accepted |
 | [0012](0012-mqtt-mtls-sensors.md) | Sensors use MQTT over mTLS | ✅ Accepted |
 | [0013](0013-sensor-provisioning.md) | Simple sensor provisioning by admin | ✅ Accepted |
+| [0014](0014-worker-drops-unknown-sensors.md) | Worker drops readings from unknown sensors | ✅ Accepted |
+| [0015](0015-plain-sql-migrations.md) | Plain SQL migrations run by the worker | ✅ Accepted |
+| [0016](0016-go-simulator.md) | Simulator written in Go | ✅ Accepted |
+| [0017](0017-monorepo-contracts.md) | One repo, separate services, JSON Schema contracts | ✅ Accepted |
 
 ➕ New ADR: copy [`template.md`](template.md), use the next number, add a row above.

@@ -23,7 +23,7 @@ Sensors connect **directly** to the broker, not through Cloudflare. Everything e
 2. Each sensor has its own certificate from our own CA. No valid certificate, no connection.
 3. Certificate name = sensor ID. The broker ACL lets it publish only to its own topic.
 4. Stolen or retired sensor: its certificate goes on the revocation list (CRL).
-5. Ingest drops messages from sensors not registered as an active fridge.
+5. Messages from sensors not registered as an active fridge are dropped (by the worker, see ADR-0014).
 6. Ingest drops readings outside physical limits (e.g. below -50 °C or above 60 °C).
 7. Broker limits connections and message rate per client.
 8. Later, with real hardware: keep the private key in a secure chip on the sensor.
