@@ -2,7 +2,7 @@
 
 | Status | Date | Prototype |
 |:--|:--|:--|
-| 📝 Draft | 2026-12-05 | `prototype/index.html` (shows the stored readings) |
+| ✅ Approved | 2026-12-05 | `prototype/index.html` (shows the stored readings) |
 
 ## 🎯 Goal
 Every reading a registered sensor sends reaches the database once: fast, secure and with nothing lost, even under heavy load.
@@ -13,7 +13,7 @@ Every reading a registered sensor sends reaches the database once: fast, secure 
 - As a developer, I want to load-test with the simulator, so that I know the system holds thousands of readings per second.
 
 ## 📨 The reading
-A sensor publishes one message per reading:
+A sensor publishes one JSON message per reading (switch to Protobuf only if a load test shows JSON is too slow):
 
 | Field | Meaning |
 |:--|:--|
@@ -59,4 +59,4 @@ The local cluster tests run on demand, not on every change. Later the same tests
 - Electricity data.
 
 ## ❓ Open questions
-- Message format: JSON (easy for market sensors) or Protobuf (smaller, faster)?
+- None.
