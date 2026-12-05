@@ -18,4 +18,5 @@ Scaffold only. The user will explain the details in a session opened in this fol
 5. Fix findings, then merge. Ask the user when unsure.
 
 ## How to answer
-- Short first, one line per item, details only on request.
+- Short and simple. Plain, everyday English (the user's second language).
+- Long topic: split into numbered parts, one short line each. Explain a part only when asked.
