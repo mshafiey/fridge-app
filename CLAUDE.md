@@ -24,3 +24,13 @@ Scaffold only. The user will explain the details in a session opened in this fol
 ## Code and decisions
 - Follow `docs/code-style.md` — small, clean, clear.
 - Every important decision → new ADR in `docs/adr/` (copy `template.md`).
+
+## How we build
+1. Idea
+2. HTML prototype (`prototype/`)
+3. `spec.md` — what + why
+4. `plan.md` — how
+5. `tasks.md` — small steps
+6. 1 task = 1 PR → review → merge
+- Details: `specs/README.md`. Prototype rules: `prototype/README.md`.
+- Ponytail plugin is enabled in `.claude/settings.json`: write the minimum code needed.
