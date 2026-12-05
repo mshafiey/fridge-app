@@ -23,7 +23,6 @@ nav { background: var(--ink); color: var(--white); padding: 1.5rem 1rem; }
 nav .brand { font-weight: 700; font-size: 1.25rem; margin: 0 0 2rem .5rem; }
 nav a { display: block; color: #c4d6e2; text-decoration: none; padding: .5rem; border-radius: 4px; }
 nav a[aria-current="page"] { color: var(--white); background: #24496a; font-weight: 600; }
-nav a.later { opacity: .5; pointer-events: none; }
 nav .who { margin-top: 3rem; font-size: .85rem; color: #8fa9bc; padding: 0 .5rem; }
 
 main { padding: 2rem 2.5rem; max-width: 72rem; }
@@ -70,3 +69,18 @@ input, select { font: inherit; padding: .5rem; border: 1px solid #a9c1cf; border
   th, td { padding: .5rem; }
   .band { width: 5rem; }
 }
+
+/* Dashboard */
+.alerts { list-style: none; margin: 0 0 2rem; padding: 0; display: grid; gap: .5rem; }
+.alerts li { background: var(--white); border-left: 4px solid var(--alarm); padding: .75rem 1rem; display: flex; justify-content: space-between; gap: 1rem; }
+.alerts li.silent { border-color: var(--amber); }
+.alerts .none { border-color: var(--glacier); color: var(--muted); }
+h2.place { font-size: 1.15rem; margin: 2rem 0 .5rem; }
+.band i { position: absolute; top: -.35rem; width: 3px; height: 1.2rem; margin-left: -1px; background: var(--ink); border-radius: 2px; }
+tr.out .band i { background: var(--alarm); }
+tr.out .temp { color: var(--alarm); font-weight: 700; }
+tr.silent td { color: var(--muted); }
+.temp { font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+.state { font-size: .85rem; padding: .1rem .5rem; border-radius: 4px; background: var(--ice); }
+tr.out .state { background: #f3e2df; color: var(--alarm); }
+tr.silent .state { background: #f6ead6; color: #8a5a14; }
