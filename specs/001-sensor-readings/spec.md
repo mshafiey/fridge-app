@@ -34,8 +34,23 @@ The sensor ID is **not** trusted from the message: it comes from the sensor's ce
 - [ ] Given the same `reading_id` twice, then it is stored once.
 - [ ] Given a sensor that was offline, when it sends buffered readings, then they are stored with their own `measured_at`.
 - [ ] Given the worker is stopped, when readings keep coming, then none are lost and all are stored after it restarts.
-- [ ] Given the simulator at the target load, when it runs for 10 minutes, then no reading is lost and the worker catches up.
 - [ ] Each service has liveness and readiness endpoints and reads all config from env.
+
+## 🏋️ Tests with the simulator
+Same simulator, different sizes:
+
+| Test | Where | Load | Pass |
+|:--|:--|:--|:--|
+| Quick test | Dev machine, every change (`make check`) | About 100 readings, under 1 minute | All stored once, no errors |
+| Steady | Local cluster | 1,000 readings/s for 10 min | Nothing lost, lag stays low |
+| Step up | Local cluster | +500 readings/s every 2 min until it breaks | We know the max and what breaks first |
+| Spike | Local cluster | Jump from 100 to 5,000 readings/s for 1 min | Nothing lost, worker catches up after |
+
+The local cluster tests run on demand, not on every change. Later the same tests run on a real cluster.
+
+- [ ] The simulator writes a result file (JSON) per run: readings sent, stored, lost, duplicates, end-to-end delay (p50/p95/p99), and errors.
+- [ ] Services expose metrics: readings in/out per second, consumer lag, DB write time.
+- [ ] Results are kept per run, so we can compare runs and fix what breaks.
 
 ## 🚫 Out of scope
 - Alerts and Telegram (next spec).
@@ -44,5 +59,4 @@ The sensor ID is **not** trusted from the message: it comes from the sensor's ce
 - Electricity data.
 
 ## ❓ Open questions
-- Load target for the test: start with 1,000 readings/s on the local cluster?
 - Message format: JSON (easy for market sensors) or Protobuf (smaller, faster)?
