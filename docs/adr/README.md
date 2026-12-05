@@ -12,5 +12,9 @@ Short notes on **what** we decided and **why**.
 | [0006](0006-local-first-checks.md) | Local checks first, free GitHub Actions second | ✅ Accepted |
 | [0007](0007-docker-hub-registry.md) | Images on Docker Hub (free) | ✅ Accepted |
 | [0008](0008-fake-sensor-data.md) | Fake sensor data for heavy load | ✅ Accepted |
+| [0009](0009-redpanda-queue.md) | Redpanda as the message queue | ✅ Accepted |
+| [0010](0010-grpc-mtls-sensors.md) | Sensors talk to ingest over gRPC + mTLS | ♻️ Replaced by 0012 |
+| [0011](0011-telegram-notifications.md) | Telegram bot for first notifications | ✅ Accepted |
+| [0012](0012-mqtt-mtls-sensors.md) | Sensors use MQTT over mTLS | ✅ Accepted |
 
 ➕ New ADR: copy [`template.md`](template.md), use the next number, add a row above.

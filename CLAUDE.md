@@ -3,7 +3,37 @@
 Refrigerator temperature management service. Kubernetes-friendly (container image, health/readiness endpoints, config via env).
 
 ## Status
-Scaffold only. The user will explain the details in a session opened in this folder; record them here.
+Planning. Product details below; open items not decided yet.
+
+## Product
+- Goal (step 1): collect temperature and humidity per fridge and alert fast when a fridge is out of its safe range.
+- Later (not now): electricity use, to find fridges that waste power and when a new fridge pays for itself.
+- One deployment per customer (single-tenant). Each customer has many fridges in many places.
+- Shared infrastructure, separated per customer:
+  - Postgres: one shared server, one database per customer (own user, no access to others).
+  - Redpanda: shared, one topic prefix per customer (e.g. `acme.readings`).
+  - MQTT broker: shared, one topic prefix per customer (e.g. `acme/sensors/<id>/readings`).
+- All addresses, names and prefixes come from env config, so a customer can move to its own servers by changing config only.
+- Kubernetes-first: container images, health/readiness, config via env. Cluster setup is out of scope here.
+- Fridge data (relational): name, brand, model, place, safe temperature range, sensor ID. Map location stored for later (outside temperature).
+- Sensors send temperature + humidity on a fixed interval (interval decided later, once we have data).
+- Fast notification to the responsible person when something is wrong. First channel: Telegram bot (ADR-0011).
+- Alerts: reading outside the safe range, and "sensor silent" after 3 missed readings.
+- Sensors buffer readings when offline and send them later. Each reading has its own time and ID; saving is idempotent (no duplicates).
+- Sensors are faked by a simulator app for now; it also works as the load tester (thousands of readings per second).
+- Redpanda stays in step 1: the goal is a best-practice microservice design that holds under load tests.
+
+## Architecture (agreed)
+- **Sensor link:** MQTT over mTLS, sensors connect directly to a Mosquitto broker, not through Cloudflare (ADR-0012).
+- **Ingest (Go):** subscribes to the broker and only writes messages to the queue. No waiting on the DB.
+- **Queue:** Redpanda (Kafka API), ADR-0009.
+- **Worker (Python):** reads the queue, saves data, runs background jobs (dashboard data, alerts).
+- **DB:** PostgreSQL + TimescaleDB.
+- **UI:** Angular, clean and clear. Design with the `frontend-design` plugin.
+- **Auth/access:** Cloudflare Zero Trust in front of everything; only Cloudflare reaches the app.
+
+## Open items
+- Report interval.
 
 ## Standalone rule
 - This repo is public and must work on its own. Everything needed to build, run and test it lives here.
