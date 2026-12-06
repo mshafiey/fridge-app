@@ -48,3 +48,19 @@ services:
     profiles: [test]
     volumes:
       - ../../certs:/certs:ro
+
+  # worker migrate: creates and updates the tables (profile app: run on demand).
+  migrate:
+    build: { context: ../.., dockerfile: worker/Dockerfile, target: app }
+    profiles: [app]
+    command: migrate
+    environment:
+      DATABASE_URL: postgresql://dev:${POSTGRES_PASSWORD:-dev}@db/dev
+    depends_on: { db: { condition: service_healthy } }
+
+  worker-test:
+    build: { context: ../.., dockerfile: worker/Dockerfile, target: test }
+    profiles: [test]
+    environment:
+      DATABASE_URL: postgresql://dev:${POSTGRES_PASSWORD:-dev}@db/dev
+    depends_on: { db: { condition: service_healthy } }

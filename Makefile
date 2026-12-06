@@ -1,6 +1,6 @@
 COMPOSE = docker compose -f deploy/dev/compose.yaml
 
-.PHONY: certs up down check
+.PHONY: certs up down migrate check
 
 CERTS = ca.crt broker.crt broker.key ingest.crt ingest.key test-sensor-a.crt test-sensor-a.key
 
@@ -14,5 +14,9 @@ up: certs
 down:
 	$(COMPOSE) down -v
 
+migrate: up
+	$(COMPOSE) --profile app run --rm --build migrate
+
 check: up
 	scripts/check-broker.sh
+	$(COMPOSE) --profile test run --rm --build worker-test
