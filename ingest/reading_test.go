@@ -47,6 +47,7 @@ var cases = []struct {
 	{"reading_id uuid without dashes", payload("reading_id", `"0b9c6f1e8d2a4c3b9e7f1a2b3c4d5e6f"`), false},
 	{"bad time", payload("measured_at", `"yesterday"`), false},
 	{"time without zone", payload("measured_at", `"2026-12-05T10:15:00"`), false},
+	{"comma before fraction", payload("measured_at", `"2026-12-05T10:15:00,5Z"`), false},
 	{"temperature as string", payload("temperature_c", `"4.2"`), false},
 	{"too cold", payload("temperature_c", "-50.1"), false},
 	{"too hot", payload("temperature_c", "60.1"), false},
@@ -71,6 +72,8 @@ func TestParseReadingTime(t *testing.T) {
 		"5 min ahead is fine":   {"2026-12-05T10:25:00Z", true},
 		"more than 5 min ahead": {"2026-12-05T10:25:01Z", false},
 		"old buffered is kept":  {"2026-11-01T00:00:00Z", true},
+		"clock reset to 1970":   {"1970-01-01T00:00:00Z", false},
+		"year 0":                {"0000-06-01T00:00:00Z", false},
 	} {
 		_, err := parseReading([]byte(payload("measured_at", `"`+tc.at+`"`)), now)
 		if (err == nil) != tc.ok {
@@ -98,7 +101,7 @@ func TestRouteBadGoesToDLQ(t *testing.T) {
 		"bad reading":     {"acme/sensors/s-1/readings", "hi"},
 		"other prefix":    {"other/sensors/s-1/readings", payload()},
 		"no sensor in it": {"acme/sensors//readings", payload()},
-		"year < 0 in UTC": {"acme/sensors/s-1/readings", payload("measured_at", `"0000-01-01T00:00:00+01:00"`)},
+		"year 0":          {"acme/sensors/s-1/readings", payload("measured_at", `"0000-01-01T00:00:00+01:00"`)},
 	} {
 		rec, good := route("acme", tc.topic, []byte(tc.payload), now)
 		if good || rec.Topic != "acme.readings.dlq" || string(rec.Value) != tc.payload {

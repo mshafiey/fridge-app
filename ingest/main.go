@@ -33,7 +33,7 @@ func loadConfig() (config, error) {
 		}
 		return v
 	}
-	host, _ := os.Hostname()
+	host, hostErr := os.Hostname()
 	c := config{
 		prefix:   need("CUSTOMER_PREFIX"),
 		mqttURL:  need("MQTT_URL"),
@@ -51,7 +51,13 @@ func loadConfig() (config, error) {
 		return c, fmt.Errorf("CUSTOMER_PREFIX %q: use only a-z, 0-9 and -", c.prefix)
 	}
 	if c.clientID == "" { // client IDs are broker-wide: two customers' "ingest-0" must not clash
+		if hostErr != nil || host == "" { // replicas would share one ID and kick each other off
+			return c, fmt.Errorf("no hostname for the MQTT client ID: set MQTT_CLIENT_ID (%v)", hostErr)
+		}
 		c.clientID = c.prefix + "-" + host
+	}
+	if len(c.brokers) == 0 {
+		return c, errors.New("KAFKA_BROKERS has no broker")
 	}
 	return c, nil
 }
@@ -59,9 +65,11 @@ func loadConfig() (config, error) {
 var prefixRe = regexp.MustCompile(`^[a-z0-9-]+$`)
 
 func splitTrim(list string) []string {
-	parts := strings.Split(list, ",")
-	for i := range parts {
-		parts[i] = strings.TrimSpace(parts[i])
+	var parts []string
+	for _, p := range strings.Split(list, ",") {
+		if p = strings.TrimSpace(p); p != "" {
+			parts = append(parts, p)
+		}
 	}
 	return parts
 }
@@ -107,7 +115,8 @@ func run() error {
 	log.Printf("ingest running: prefix %q", cfg.prefix)
 	select {
 	case <-ctx.Done():
-		// Let pending records finish so their MQTT acks go out before we disconnect.
+		// Take no new readings, then let pending records finish so their acks go out before we disconnect.
+		mq.stopping.Store(true)
 		flushCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
 		return kafka.Flush(flushCtx)

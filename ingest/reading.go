@@ -18,6 +18,9 @@ var uuidRe = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[
 
 const maxAhead = 5 * time.Minute // sensor clocks drift a little; more means a broken clock
 
+// A reset sensor clock reports 1970 or year 0; the database refuses year 0 and would block a whole batch.
+var minTime = time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)
+
 var fields = map[string]bool{"reading_id": true, "measured_at": true, "temperature_c": true, "humidity_pct": true}
 
 // queued is the message on <prefix>.readings (contracts/queued-reading.schema.json).
@@ -61,11 +64,14 @@ func parseReading(payload []byte, now time.Time) (queued, error) {
 		return queued{}, errors.New("reading_id is not a UUID")
 	}
 	at, err := time.Parse(time.RFC3339, strings.ToUpper(measured)) // RFC 3339 allows "t" and "z"
-	if err != nil {
+	if err != nil || strings.Contains(measured, ",") {             // Go also takes "," before the fraction; RFC 3339 does not
 		return queued{}, errors.New("measured_at is not an RFC 3339 time")
 	}
 	if at.After(now.Add(maxAhead)) {
 		return queued{}, errors.New("measured_at is in the future")
+	}
+	if at.Before(minTime) {
+		return queued{}, errors.New("measured_at is before 2020: sensor clock not set")
 	}
 	if temp < -50 || temp > 60 {
 		return queued{}, errors.New("temperature_c out of physical limits")
@@ -100,9 +106,15 @@ func route(prefix, topic string, payload []byte, now time.Time) (rec *kgo.Record
 			}
 		}
 	}
+	return deadLetter(prefix, topic, payload, now, err), false
+}
+
+// deadLetter keeps the raw payload and says why it was refused.
+func deadLetter(prefix, topic string, payload []byte, now time.Time, err error) *kgo.Record {
+	sensor, _ := sensorFromTopic(topic, prefix)
 	return &kgo.Record{Topic: prefix + ".readings.dlq", Key: []byte(sensor), Value: payload, Headers: []kgo.RecordHeader{
 		{Key: "error", Value: []byte(err.Error())},
 		{Key: "mqtt_topic", Value: []byte(topic)},
 		{Key: "received_at", Value: []byte(now.UTC().Format(time.RFC3339Nano))},
-	}}, false
+	}}
 }

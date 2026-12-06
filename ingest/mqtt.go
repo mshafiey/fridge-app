@@ -24,6 +24,7 @@ var queuedTotal = promauto.NewCounterVec(prometheus.CounterOpts{
 type mqttIn struct {
 	client     mqtt.Client
 	subscribed atomic.Bool
+	stopping   atomic.Bool // set on shutdown: new readings are left unacked for the next process
 }
 
 func (m *mqttIn) ready() bool { return m.subscribed.Load() && m.client.IsConnectionOpen() }
@@ -57,7 +58,7 @@ func connectMQTT(cfg config, kafka *kgo.Client, fail chan<- error) (*mqttIn, err
 		SetAutoReconnect(false).
 		SetAutoAckDisabled(true).
 		SetOrderMatters(false).
-		SetDefaultPublishHandler(onReading(cfg.prefix, kafka, fail)).
+		SetDefaultPublishHandler(in.onReading(cfg.prefix, kafka, fail)).
 		SetConnectionLostHandler(func(_ mqtt.Client, err error) {
 			in.subscribed.Store(false)
 			sendFail(fail, fmt.Errorf("mqtt connection lost: %w", err))
@@ -86,20 +87,35 @@ func connectMQTT(cfg config, kafka *kgo.Client, fail chan<- error) (*mqttIn, err
 
 // pattern: Save-then-confirm · 001/T3 · docs/dev/patterns.md#save-then-confirm
 // The MQTT ack goes out only after Redpanda confirms the record, so a crash loses nothing.
-func onReading(prefix string, kafka *kgo.Client, fail chan<- error) mqtt.MessageHandler {
+func (in *mqttIn) onReading(prefix string, kafka *kgo.Client, fail chan<- error) mqtt.MessageHandler {
 	return func(_ mqtt.Client, m mqtt.Message) {
-		rec, good := route(prefix, m.Topic(), m.Payload(), time.Now())
+		if in.stopping.Load() {
+			return
+		}
+		now := time.Now()
+		done := func(topic string) func(*kgo.Record, error) {
+			return func(r *kgo.Record, err error) {
+				if err != nil { // retries are done; stop so the broker redelivers to a fresh process
+					sendFail(fail, fmt.Errorf("produce to %s: %w", r.Topic, err))
+					return
+				}
+				queuedTotal.WithLabelValues(topic).Inc()
+				m.Ack()
+			}
+		}
+		rec, good := route(prefix, m.Topic(), m.Payload(), now)
+		if !good {
+			kafka.Produce(context.Background(), rec, done("dlq"))
+			return
+		}
 		kafka.Produce(context.Background(), rec, func(r *kgo.Record, err error) {
-			if err != nil { // retries are done; stop so the broker redelivers to a fresh process
-				sendFail(fail, fmt.Errorf("produce to %s: %w", r.Topic, err))
+			if err == nil || errors.Is(err, kgo.ErrClientClosed) {
+				done("readings")(r, err)
 				return
 			}
-			topic := "readings"
-			if !good {
-				topic = "dlq"
-			}
-			queuedTotal.WithLabelValues(topic).Inc()
-			m.Ack()
+			// Refused for good (e.g. bad topic): keep the reading in the DLQ, not in a crash loop.
+			// TryProduce: a blocking Produce inside a callback can deadlock.
+			kafka.TryProduce(context.Background(), deadLetter(prefix, m.Topic(), m.Payload(), now, err), done("dlq"))
 		})
 	}
 }

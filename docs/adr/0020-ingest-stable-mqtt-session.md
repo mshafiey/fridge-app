@@ -27,4 +27,5 @@ A Kubernetes Deployment gives each new pod a new name, so the old session and it
 
 ## 🔁 What changes
 - Good: restarts and rolling updates lose nothing.
+- Assumption: acks go out in the order Redpanda confirms, not the order readings arrived. Mosquitto accepts this; MQTT 3.1.1 asks for arrival order, so check it before moving to another broker.
 - Cost: when scaling down, remove the old session (or reconnect once with clean session) so its readings are not held.
