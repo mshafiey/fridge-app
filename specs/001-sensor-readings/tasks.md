@@ -25,7 +25,7 @@ Every PR: code tags + `docs/dev/patterns.md` "Used in" (ADR-0018), `make check` 
   - `/healthz`, `/readyz`, `/metrics`; env config; Dockerfile.
   - Done when: unit + contract tests pass and a hand-published reading lands on the topic.
 
-- [x] **Task 4** — Worker: Redpanda → DB (PR: #)
+- [ ] **Task 4** — Worker: Redpanda → DB (PR: #)
   - Consumer group `worker`; batches of 500 messages or 200 ms; `ON CONFLICT DO NOTHING`.
   - Sensor list cache (30 s); unknown or inactive sensors dropped and counted.
   - Offset commit after DB commit; `/healthz`, `/readyz`, `/metrics`; Dockerfile.

@@ -56,6 +56,11 @@ def test_bad_message_goes_to_dlq_and_batch_still_saves(db):
     assert count(db) == 1 and dead == ["temperature_c is not a number"]
 
 
+def test_tiny_value_is_stored(db):
+    handle([Msg(humidity_pct=1e-50)], db, Sensors(), lambda m, e: None)
+    assert count(db) == 1
+
+
 def test_sensor_list_is_cached(db):
     sensors = Sensors(ttl=60)
     assert "s-new" not in sensors.get(db)

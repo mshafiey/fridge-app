@@ -3,6 +3,8 @@ import math
 import uuid
 from datetime import datetime
 
+# Same limits as contracts/reading.schema.json; outside them a value can overflow the real column.
+LIMITS = {"temperature_c": (-50, 60), "humidity_pct": (0, 100)}
 FIELDS = {"reading_id", "measured_at", "temperature_c", "humidity_pct", "sensor_id", "received_at"}
 
 
@@ -47,4 +49,8 @@ def _number(msg, name):
     # json.loads takes NaN and Infinity; bool is a subclass of int
     if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
         raise ValueError(f"{name} is not a number")
-    return float(v)  # one type per column array for the batch insert
+    low, high = LIMITS[name]
+    if not low <= v <= high:
+        raise ValueError(f"{name} out of physical limits")
+    # Rounded: a tiny value like 1e-50 underflows the real column. Float: one type per column array.
+    return round(float(v), 3)

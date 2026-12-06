@@ -21,8 +21,9 @@ known=$(cat /proc/sys/kernel/random/uuid)
 ghost=$(cat /proc/sys/kernel/random/uuid)
 msg() { echo "{\"reading_id\":\"$1\",\"measured_at\":\"$now\",\"temperature_c\":4.2,\"humidity_pct\":71,\"sensor_id\":\"$2\",\"received_at\":\"$now\"}"; }
 produce() { compose exec -T redpanda rpk topic produce dev.readings -k "$1" >/dev/null; }
-{ msg "$known" test-sensor-a; msg "$known" test-sensor-a; } | produce test-sensor-a \
-  && msg "$ghost" ghost-sensor | produce ghost-sensor || { bad "produce failed"; exit 1; }
+# One key = one partition, read in order: once the known reading is stored, the ghost one was read too.
+{ msg "$ghost" ghost-sensor; msg "$known" test-sensor-a; msg "$known" test-sensor-a; } | produce test-sensor-a \
+  || { bad "produce failed"; exit 1; }
 
 stored() { sql "SELECT count(*) FROM readings WHERE reading_id = '$1'"; }
 for _ in $(seq 20); do [ "$(stored "$known")" = 1 ] && break; sleep 0.5; done

@@ -39,6 +39,8 @@ def test_good_message_matches_contract_and_parses():
     {"measured_at": "2026-12-05T10:15:00"},  # no time zone
     {"temperature_c": "4.2"},
     {"temperature_c": True},
+    {"temperature_c": 1e39},  # would overflow the real column
+    {"humidity_pct": 100.5},
     {"humidity_pct": None},
     {"sensor_id": ""},
     {"extra": 1},
@@ -52,6 +54,10 @@ def test_bad_message_is_refused(change):
 def test_broken_message_is_refused(value):
     with pytest.raises(ValueError):
         parse(value)
+
+
+def test_tiny_value_is_rounded_to_fit_the_db():
+    assert parse(json.dumps(GOOD | {"humidity_pct": 1e-50}).encode())["humidity_pct"] == 0.0
 
 
 def test_missing_field_is_refused():

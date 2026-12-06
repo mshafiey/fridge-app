@@ -107,7 +107,7 @@ services:
       interval: 2s
       retries: 20
     depends_on:
-      db: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
       topics: { condition: service_completed_successfully }
 
   ingest-test:
