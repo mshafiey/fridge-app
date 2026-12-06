@@ -47,6 +47,9 @@ func loadConfig() (config, error) {
 	if len(missing) > 0 {
 		return c, fmt.Errorf("missing env: %s", strings.Join(missing, ", "))
 	}
+	if !strings.HasPrefix(c.mqttURL, "mqtts://") && !strings.HasPrefix(c.mqttURL, "ssl://") && !strings.HasPrefix(c.mqttURL, "tls://") {
+		return c, fmt.Errorf("MQTT_URL %q: only TLS (mqtts://, ssl://, tls://); the broker needs mTLS", c.mqttURL)
+	}
 	if !prefixRe.MatchString(c.prefix) { // goes into MQTT filters and Kafka topic names
 		return c, fmt.Errorf("CUSTOMER_PREFIX %q: use only a-z, 0-9 and -", c.prefix)
 	}

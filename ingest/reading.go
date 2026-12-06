@@ -14,6 +14,8 @@ import (
 )
 
 // Same limits as contracts/reading.schema.json.
+var rfc3339Re = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}[Tt]\d{2}:\d{2}:\d{2}(\.\d+)?([Zz]|[+-]\d{2}:\d{2})$`)
+
 var uuidRe = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
 
 const maxAhead = 5 * time.Minute // sensor clocks drift a little; more means a broken clock
@@ -63,8 +65,9 @@ func parseReading(payload []byte, now time.Time) (queued, error) {
 	if !uuidRe.MatchString(id) {
 		return queued{}, errors.New("reading_id is not a UUID")
 	}
+	// Syntax first: time.Parse also takes "," before the fraction and one-digit hours.
 	at, err := time.Parse(time.RFC3339, strings.ToUpper(measured)) // RFC 3339 allows "t" and "z"
-	if err != nil || strings.Contains(measured, ",") {             // Go also takes "," before the fraction; RFC 3339 does not
+	if err != nil || !rfc3339Re.MatchString(measured) {
 		return queued{}, errors.New("measured_at is not an RFC 3339 time")
 	}
 	if at.After(now.Add(maxAhead)) {

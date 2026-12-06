@@ -48,6 +48,8 @@ var cases = []struct {
 	{"bad time", payload("measured_at", `"yesterday"`), false},
 	{"time without zone", payload("measured_at", `"2026-12-05T10:15:00"`), false},
 	{"comma before fraction", payload("measured_at", `"2026-12-05T10:15:00,5Z"`), false},
+	{"one-digit hour", payload("measured_at", `"2026-12-05T9:15:00Z"`), false},
+	{"fraction", payload("measured_at", `"2026-12-05T10:15:00.123Z"`), true},
 	{"temperature as string", payload("temperature_c", `"4.2"`), false},
 	{"too cold", payload("temperature_c", "-50.1"), false},
 	{"too hot", payload("temperature_c", "60.1"), false},
