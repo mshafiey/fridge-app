@@ -1,0 +1,35 @@
+# Dev stack: broker, queue, database. Dev only; the cluster uses its own setup.
+name: fridge-dev
+
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2.0.20
+    ports: ["8883:8883"]
+    volumes:
+      - ./mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./acl:/mosquitto/config/acl:ro
+      - ../../certs:/mosquitto/certs:ro
+
+  redpanda:
+    image: redpandadata/redpanda:v24.2.7
+    command: >-
+      redpanda start --mode dev-container --smp 1 --memory 1G
+      --kafka-addr internal://0.0.0.0:9092,external://0.0.0.0:19092
+      --advertise-kafka-addr internal://redpanda:9092,external://localhost:19092
+    ports: ["19092:19092"]
+    healthcheck:
+      test: ["CMD-SHELL", "rpk cluster health | grep -q 'Healthy:.*true'"]
+      interval: 3s
+      retries: 20
+
+  db:
+    image: timescale/timescaledb:2.17.2-pg16
+    environment:
+      POSTGRES_USER: dev
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dev}
+      POSTGRES_DB: dev
+    ports: ["5432:5432"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "dev"]
+      interval: 3s
+      retries: 20
