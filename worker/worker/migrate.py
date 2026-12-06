@@ -20,6 +20,9 @@ def migrate(dsn: str, folder) -> list[str]:
             " sha256 text NOT NULL, applied_at timestamptz NOT NULL DEFAULT now())"
         )
         done = dict(conn.execute("SELECT name, sha256 FROM schema_migrations").fetchall())
+        missing = sorted(set(done) - {f.name for f in files})
+        if missing:  # a fresh database would not get these changes
+            raise RuntimeError(f"applied migrations missing from {folder}: {', '.join(missing)}")
         for file in files:
             sql = file.read_text()
             sha = hashlib.sha256(sql.encode()).hexdigest()

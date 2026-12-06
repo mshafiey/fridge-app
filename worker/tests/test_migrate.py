@@ -53,3 +53,12 @@ def test_changed_file_is_refused(fresh_db, tmp_path):
 def test_empty_folder_fails(fresh_db, tmp_path):
     with pytest.raises(FileNotFoundError):
         migrate(fresh_db, tmp_path)
+
+
+def test_missing_applied_file_is_refused(fresh_db, tmp_path):
+    (tmp_path / "0001_a.sql").write_text("CREATE TABLE a (id int);")
+    (tmp_path / "0002_b.sql").write_text("CREATE TABLE b (id int);")
+    migrate(fresh_db, tmp_path)
+    (tmp_path / "0001_a.sql").unlink()
+    with pytest.raises(RuntimeError, match="missing"):
+        migrate(fresh_db, tmp_path)
