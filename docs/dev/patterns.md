@@ -1,0 +1,96 @@
+# 🧩 Design patterns
+
+Which pattern we use, where, and why. Code points here with a tag (ADR-0018):
+
+```go
+// pattern: Idempotent receiver · 001/T3 · docs/dev/patterns.md#idempotent-receiver
+```
+
+Find every use of a pattern in code: `grep -rn "pattern: <name>" .`
+
+## 🗺️ Where they sit
+
+```mermaid
+flowchart LR
+  S[Sensor] -->|MQTT + mTLS| B[Mosquitto]
+  B --> I[Ingest]
+  I -->|good| Q[(Redpanda)]
+  I -->|bad| D[(DLQ)]
+  Q --> W[Worker]
+  W --> DB[(TimescaleDB)]
+  W -->|bad| D
+  UI[Angular UI] --> API[API]
+  API --> DB
+```
+
+| Pattern | Part | Why |
+|:--|:--|:--|
+| [Competing consumers](#competing-consumers) | Ingest, worker | More copies share the load |
+| [Queue-based load leveling](#queue-based-load-leveling) | Redpanda | Bursts wait; the DB is not flooded |
+| [Save-then-confirm](#save-then-confirm) | Ingest, worker | Nothing is lost |
+| [Dead-letter channel](#dead-letter-channel) | Ingest, worker | Bad messages are kept aside |
+| [Idempotent receiver](#idempotent-receiver) | Worker | Same reading twice = one row |
+| [Batch insert](#batch-insert) | Worker | Fewer DB round trips |
+| [Cache-aside](#cache-aside) | Worker | Fast sensor lookups |
+| [Contract-first](#contract-first) | All services | Services agree on messages first |
+| [Health endpoints](#health-endpoints) | All services | Kubernetes can check them |
+| [Config from env](#config-from-env) | All services | Same image for every customer |
+| [Container / presentational components](#container--presentational-components) | UI | Planned (UI spec) |
+| [Service with dependency injection](#service-with-dependency-injection) | UI | Planned (UI spec) |
+
+## Backend
+
+### Competing consumers
+Several copies of a service read the same stream and split the messages. Ingest uses an MQTT shared subscription; the worker uses a Kafka consumer group.
+- Used in: ingest MQTT subscribe (001), worker consumer (001)
+
+### Queue-based load leveling
+A queue sits between fast senders and a slower reader. Bursts wait in Redpanda, and the worker saves at its own speed.
+- Used in: topic `<prefix>.readings` (001)
+
+### Save-then-confirm
+Confirm a message only after the next step has it safely (at-least-once). Ingest acks MQTT after Redpanda confirms; the worker commits offsets after the DB commit.
+- Used in: ingest publish (001), worker commit (001)
+
+### Dead-letter channel
+Messages that can't be processed go to a separate topic, so they are neither lost nor stored as real data.
+- Used in: topic `<prefix>.readings.dlq` (001)
+
+### Idempotent receiver
+Because a message can arrive twice, saving it twice must give one row. We use `reading_id` and `ON CONFLICT DO NOTHING`.
+- Used in: worker insert (001)
+
+### Batch insert
+Write many rows in one statement: up to 500 messages or 200 ms.
+- Used in: worker insert (001)
+
+### Cache-aside
+Keep the list of active sensors in memory and refresh it every 30 s, instead of asking the DB for every reading.
+- Used in: worker sensor check (001)
+
+### Contract-first
+Write the message shape (JSON Schema) first, then the code. Each service tests its messages against it (ADR-0017).
+- Used in: `contracts/` (001)
+
+### Health endpoints
+`/healthz` (alive), `/readyz` (dependencies reachable), `/metrics` (Prometheus).
+- Used in: ingest, worker (001)
+
+### Config from env
+All addresses, names and prefixes come from env, so one image serves every customer.
+- Used in: ingest, worker, simulator (001)
+
+## Frontend (planned)
+
+### Container / presentational components
+Container components load data; presentational components only show what they get. Keeps screens simple to test and reuse.
+- Used in: decided in the UI spec
+
+### Service with dependency injection
+Angular services hold API calls and shared state; components get them injected.
+- Used in: decided in the UI spec
+
+## ➕ Adding a pattern
+1. Add a row to the table and a section: 1–3 lines on what and why.
+2. Add the tag in code.
+3. Add the code place under "Used in".

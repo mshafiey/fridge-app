@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "queued-reading.schema.json",
+  "title": "Queued reading (ingest → Redpanda <prefix>.readings)",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "$ref": "reading.schema.json#/$defs/fields",
+  "required": ["sensor_id", "received_at"],
+  "properties": {
+    "sensor_id": { "type": "string", "minLength": 1, "description": "From the sensor's certificate and topic, never from the sensor's message." },
+    "received_at": { "type": "string", "format": "date-time", "description": "When ingest received it, UTC." }
+  }
+}

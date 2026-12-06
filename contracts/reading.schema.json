@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "reading.schema.json",
+  "title": "Sensor reading (sensor → MQTT broker)",
+  "$ref": "#/$defs/fields",
+  "unevaluatedProperties": false,
+  "$defs": {
+    "fields": {
+      "type": "object",
+      "required": ["reading_id", "measured_at", "temperature_c", "humidity_pct"],
+      "properties": {
+        "reading_id": { "type": "string", "format": "uuid", "description": "Made by the sensor; used to drop duplicates." },
+        "measured_at": { "type": "string", "format": "date-time", "description": "When measured, UTC." },
+        "temperature_c": { "type": "number", "minimum": -50, "maximum": 60 },
+        "humidity_pct": { "type": "number", "minimum": 0, "maximum": 100 }
+      }
+    }
+  }
+}
