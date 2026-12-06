@@ -6,7 +6,8 @@ Refrigerator temperature management service. Kubernetes-friendly (container imag
 - `main` has the plan: decisions, ADRs 0009–0019, prototype, spec 001, `docs/dev/` (architecture, patterns).
 - Prototype: `prototype/` has dashboard, fridges, places, people (fake data).
 - Spec 001 `specs/001-sensor-readings/`: `spec.md` + `plan.md` approved, `contracts/` added, `tasks.md` approved (6 tasks).
-- GitHub: https://github.com/mshafiey/fridge-app (public). Tasks 1–3 merged. Task 4 (worker) in PR #5: all reviews done, waiting for owner approval. Follow-ups from PR #2 in `tasks.md`.
+- GitHub: https://github.com/mshafiey/fridge-app (public). Tasks 1–3 merged. Task 4 (worker) in PR #5: all reviews done, waiting for owner (`fastprompt`) approval. Follow-ups from PR #2 in `tasks.md`.
+- Next: after PR #5 merges, Task 5 (simulator + quick test).
 - Ask the user one question at a time when deciding things.
 
 ## Product
