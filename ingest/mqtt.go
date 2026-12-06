@@ -6,7 +6,6 @@ import (
 	"crypto/x509"
 	"errors"
 	"fmt"
-	"log"
 	"os"
 	"sync/atomic"
 	"time"
@@ -50,18 +49,28 @@ func connectMQTT(cfg config, kafka *kgo.Client, fail chan<- error) (*mqttIn, err
 		AddBroker(cfg.mqttURL).
 		SetClientID(cfg.clientID).
 		SetTLSConfig(tlsCfg).
-		SetCleanSession(false). // unacked readings come back after a restart
+		// Persistent session: unacked readings come back after a restart. Needs a stable
+		// client ID per replica (StatefulSet pod name), see ADR-0020.
+		SetCleanSession(false).
+		// No auto-reconnect: an ack sent after a reconnect could confirm the wrong message.
+		// We exit instead; the restart reconnects cleanly and gets every unacked reading again.
+		SetAutoReconnect(false).
 		SetAutoAckDisabled(true).
 		SetOrderMatters(false).
 		SetDefaultPublishHandler(onReading(cfg.prefix, kafka, fail)).
 		SetConnectionLostHandler(func(_ mqtt.Client, err error) {
 			in.subscribed.Store(false)
-			log.Printf("mqtt connection lost: %v", err)
+			sendFail(fail, fmt.Errorf("mqtt connection lost: %w", err))
 		}).
 		SetOnConnectHandler(func(c mqtt.Client) {
-			t := c.Subscribe(filter, 1, nil) // nil: use the default handler
-			if t.Wait() && t.Error() != nil {
+			t := c.Subscribe(filter, 1, nil).(*mqtt.SubscribeToken) // nil: use the default handler
+			t.Wait()
+			if t.Error() != nil {
 				sendFail(fail, fmt.Errorf("mqtt subscribe: %w", t.Error()))
+				return
+			}
+			if t.Result()[filter] == 0x80 { // paho returns no error when the broker refuses (e.g. ACL)
+				sendFail(fail, errors.New("mqtt subscribe refused by broker"))
 				return
 			}
 			in.subscribed.Store(true)

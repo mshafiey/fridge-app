@@ -38,6 +38,8 @@ var cases = []struct {
 	{"null", "null", false},
 	{"data after object", payload() + "{}", false},
 	{"unknown field", payload("extra", "1"), false},
+	{"key in other case", strings.Replace(payload(), "temperature_c", "Temperature_C", 1), false},
+	{"lower-case t and z", payload("measured_at", `"2026-12-05t10:15:00z"`), true},
 	{"missing reading_id", payload("reading_id", ""), false},
 	{"missing humidity", payload("humidity_pct", ""), false},
 	{"reading_id null", payload("reading_id", "null"), false},

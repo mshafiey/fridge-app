@@ -18,12 +18,7 @@ var uuidRe = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[
 
 const maxAhead = 5 * time.Minute // sensor clocks drift a little; more means a broken clock
 
-type input struct {
-	ReadingID    *string  `json:"reading_id"`
-	MeasuredAt   *string  `json:"measured_at"`
-	TemperatureC *float64 `json:"temperature_c"`
-	HumidityPct  *float64 `json:"humidity_pct"`
-}
+var fields = map[string]bool{"reading_id": true, "measured_at": true, "temperature_c": true, "humidity_pct": true}
 
 // queued is the message on <prefix>.readings (contracts/queued-reading.schema.json).
 type queued struct {
@@ -37,36 +32,48 @@ type queued struct {
 
 // parseReading checks every field for real: one bad value would block a whole DB batch later.
 func parseReading(payload []byte, now time.Time) (queued, error) {
-	var in input
+	// A map, not a struct: encoding/json matches struct field names without case.
+	var raw map[string]json.RawMessage
 	dec := json.NewDecoder(bytes.NewReader(payload))
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(&in); err != nil {
+	if err := dec.Decode(&raw); err != nil {
 		return queued{}, fmt.Errorf("bad json: %w", err)
 	}
 	if _, err := dec.Token(); err != io.EOF {
 		return queued{}, errors.New("bad json: data after the object")
 	}
-	if in.ReadingID == nil || in.MeasuredAt == nil || in.TemperatureC == nil || in.HumidityPct == nil {
-		return queued{}, errors.New("missing field")
+	for k := range raw {
+		if !fields[k] {
+			return queued{}, fmt.Errorf("unknown field %q", k)
+		}
 	}
-	if !uuidRe.MatchString(*in.ReadingID) {
+	var id, measured string
+	var temp, hum float64
+	for name, dst := range map[string]any{"reading_id": &id, "measured_at": &measured, "temperature_c": &temp, "humidity_pct": &hum} {
+		v, ok := raw[name]
+		if !ok || string(v) == "null" {
+			return queued{}, fmt.Errorf("missing %s", name)
+		}
+		if err := json.Unmarshal(v, dst); err != nil {
+			return queued{}, fmt.Errorf("bad %s: %w", name, err)
+		}
+	}
+	if !uuidRe.MatchString(id) {
 		return queued{}, errors.New("reading_id is not a UUID")
 	}
-	at, err := time.Parse(time.RFC3339, *in.MeasuredAt)
+	at, err := time.Parse(time.RFC3339, strings.ToUpper(measured)) // RFC 3339 allows "t" and "z"
 	if err != nil {
 		return queued{}, errors.New("measured_at is not an RFC 3339 time")
 	}
 	if at.After(now.Add(maxAhead)) {
 		return queued{}, errors.New("measured_at is in the future")
 	}
-	if t := *in.TemperatureC; t < -50 || t > 60 {
+	if temp < -50 || temp > 60 {
 		return queued{}, errors.New("temperature_c out of physical limits")
 	}
-	if h := *in.HumidityPct; h < 0 || h > 100 {
+	if hum < 0 || hum > 100 {
 		return queued{}, errors.New("humidity_pct out of physical limits")
 	}
-	return queued{ReadingID: *in.ReadingID, MeasuredAt: at.UTC(), TemperatureC: *in.TemperatureC,
-		HumidityPct: *in.HumidityPct, ReceivedAt: now.UTC()}, nil
+	return queued{ReadingID: id, MeasuredAt: at.UTC(), TemperatureC: temp, HumidityPct: hum, ReceivedAt: now.UTC()}, nil
 }
 
 // sensorFromTopic reads the ID from <prefix>/sensors/<id>/readings; the broker ACL ties it to the cert.

@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"regexp"
 	"strings"
 	"syscall"
 	"time"
@@ -39,14 +40,27 @@ func loadConfig() (config, error) {
 		caFile:   need("MQTT_CA_FILE"),
 		certFile: need("MQTT_CERT_FILE"),
 		keyFile:  need("MQTT_KEY_FILE"),
-		brokers:  strings.Split(need("KAFKA_BROKERS"), ","),
+		brokers:  splitTrim(need("KAFKA_BROKERS")),
 		clientID: envOr("MQTT_CLIENT_ID", host),
 		httpAddr: envOr("HTTP_ADDR", ":8080"),
 	}
 	if len(missing) > 0 {
 		return c, fmt.Errorf("missing env: %s", strings.Join(missing, ", "))
 	}
+	if !prefixRe.MatchString(c.prefix) { // goes into MQTT filters and Kafka topic names
+		return c, fmt.Errorf("CUSTOMER_PREFIX %q: use only a-z, 0-9 and -", c.prefix)
+	}
 	return c, nil
+}
+
+var prefixRe = regexp.MustCompile(`^[a-z0-9-]+$`)
+
+func splitTrim(list string) []string {
+	parts := strings.Split(list, ",")
+	for i := range parts {
+		parts[i] = strings.TrimSpace(parts[i])
+	}
+	return parts
 }
 
 func envOr(name, fallback string) string {
@@ -90,7 +104,10 @@ func run() error {
 	log.Printf("ingest running: prefix %q", cfg.prefix)
 	select {
 	case <-ctx.Done():
-		return nil
+		// Let pending records finish so their MQTT acks go out before we disconnect.
+		flushCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		return kafka.Flush(flushCtx)
 	case err := <-fail:
 		return err
 	}
