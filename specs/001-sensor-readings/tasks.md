@@ -13,7 +13,7 @@ Every PR: code tags + `docs/dev/patterns.md` "Used in" (ADR-0018), `make check` 
   - `make up`, `make down`; remove `src/` and `tests/` placeholders.
   - Done when: `make check` starts the stack and shows that a client without a cert is refused and that a sensor can't publish to another sensor's topic.
 
-- [ ] **Task 2** — Database + `worker migrate` (PR: #1)
+- [ ] **Task 2** — Database + `worker migrate` (PR: #2)
   - `db/migrations/0001_init.sql`: `places`, `fridges`, `readings` hypertable + index.
   - `worker/` Python skeleton with `worker migrate` (plain SQL, numbered, applied once).
   - Done when: migrate runs twice without error and the tables exist.
