@@ -2,7 +2,7 @@
 
 | Status | Date | Deciders |
 |:--|:--|:--|
-| 📝 Proposed | 2026-12-06 | Project owner |
+| ✅ Accepted | 2026-12-06 | Project owner |
 
 ## 📌 Context
 Ingest acks a reading only after Redpanda has it. If ingest stops before the ack, the broker must send that reading again.

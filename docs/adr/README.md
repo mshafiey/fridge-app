@@ -23,6 +23,6 @@ Short notes on **what** we decided and **why**.
 | [0017](0017-monorepo-contracts.md) | One repo, separate services, JSON Schema contracts | ✅ Accepted |
 | [0018](0018-docs-in-code.md) | Docs in code: pattern tags, two doc sets, history in git | ✅ Accepted |
 | [0019](0019-architecture-style.md) | Event-driven microservices, light ports and adapters inside | ✅ Accepted |
-| [0020](0020-ingest-stable-mqtt-session.md) | Ingest keeps one MQTT session per replica | 📝 Proposed |
+| [0020](0020-ingest-stable-mqtt-session.md) | Ingest keeps one MQTT session per replica | ✅ Accepted |
 
 ➕ New ADR: copy [`template.md`](template.md), use the next number, add a row above.
