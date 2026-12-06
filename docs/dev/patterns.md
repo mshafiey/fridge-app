@@ -84,11 +84,11 @@ Numbered SQL files, each applied once and recorded in `schema_migrations`. A fil
 
 ### Health endpoints
 `/healthz` (alive), `/readyz` (dependencies reachable), `/metrics` (Prometheus).
-- Used in: `ingest/main.go` (001/T3); worker (001)
+- Used in: `ingest/health.go` (001/T3); worker (001)
 
 ### Config from env
 All addresses, names and prefixes come from env, so one image serves every customer.
-- Used in: `worker/worker/cli.py` (001/T2); `ingest/main.go` (001/T3); simulator (001)
+- Used in: `worker/worker/cli.py` (001/T2); `ingest/config.go` (001/T3); simulator (001)
 
 ## Frontend (planned)
 
