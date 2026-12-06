@@ -8,5 +8,6 @@ from worker.migrate import migrate
 def main():
     if sys.argv[1:] != ["migrate"]:
         sys.exit("usage: worker migrate")
-    applied = migrate(os.environ["DATABASE_URL"], os.environ.get("MIGRATIONS_DIR", "db/migrations"))
+    dsn = os.environ.get("DATABASE_URL") or sys.exit("DATABASE_URL is required")
+    applied = migrate(dsn, os.environ.get("MIGRATIONS_DIR", "db/migrations"))
     print("applied:", ", ".join(applied) or "nothing new")

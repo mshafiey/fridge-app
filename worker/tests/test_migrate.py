@@ -4,6 +4,7 @@ from pathlib import Path
 
 import psycopg
 import pytest
+from psycopg.conninfo import make_conninfo
 
 from worker.migrate import migrate
 
@@ -16,7 +17,7 @@ def fresh_db():
     name = "test_" + uuid.uuid4().hex[:8]
     with psycopg.connect(URL, autocommit=True) as conn:
         conn.execute(f"CREATE DATABASE {name}")
-    yield URL.rsplit("/", 1)[0] + "/" + name
+    yield make_conninfo(URL, dbname=name)
     with psycopg.connect(URL, autocommit=True) as conn:
         conn.execute(f"DROP DATABASE {name} WITH (FORCE)")
 
@@ -38,3 +39,17 @@ def test_failed_file_leaves_nothing_behind(fresh_db, tmp_path):
     with psycopg.connect(fresh_db) as conn:
         assert conn.execute("SELECT to_regclass('half_done')").fetchone() == (None,)
         assert conn.execute("SELECT count(*) FROM schema_migrations").fetchone() == (0,)
+
+
+def test_changed_file_is_refused(fresh_db, tmp_path):
+    sql = tmp_path / "0001_a.sql"
+    sql.write_text("CREATE TABLE a (id int);")
+    migrate(fresh_db, tmp_path)
+    sql.write_text("CREATE TABLE a (id int, extra int);")
+    with pytest.raises(RuntimeError, match="changed"):
+        migrate(fresh_db, tmp_path)
+
+
+def test_empty_folder_fails(fresh_db, tmp_path):
+    with pytest.raises(FileNotFoundError):
+        migrate(fresh_db, tmp_path)

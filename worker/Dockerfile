@@ -5,6 +5,7 @@ COPY worker/pyproject.toml worker/
 COPY worker/worker worker/worker
 RUN pip install --no-cache-dir ./worker
 COPY db/migrations db/migrations
+ENV MIGRATIONS_DIR=/app/db/migrations
 USER nobody
 ENTRYPOINT ["worker"]
 
