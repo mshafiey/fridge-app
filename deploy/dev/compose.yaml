@@ -59,6 +59,42 @@ services:
       PGPASSWORD: ${POSTGRES_PASSWORD:-dev}  # separate: any character works
     depends_on: { db: { condition: service_healthy } }
 
+  # Kafka topics, made once (profile app: runs before ingest). Dev values from the plan.
+  topics:
+    image: redpandadata/redpanda:v24.2.7
+    profiles: [app]
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        rpk() { command rpk "$$@" -X brokers=redpanda:9092; }
+        week=604800000
+        rpk topic describe dev.readings >/dev/null 2>&1 || rpk topic create dev.readings -p 12 -c retention.ms=$$week || exit 1
+        rpk topic describe dev.readings.dlq >/dev/null 2>&1 || rpk topic create dev.readings.dlq -c retention.ms=$$week || exit 1
+    depends_on: { redpanda: { condition: service_healthy } }
+
+  ingest:
+    build: { context: ../.., dockerfile: ingest/Dockerfile, target: app }
+    profiles: [app]
+    environment:
+      CUSTOMER_PREFIX: dev
+      MQTT_URL: mqtts://mosquitto:8883
+      MQTT_CA_FILE: /certs/ca.crt
+      MQTT_CERT_FILE: /certs/ingest.crt
+      MQTT_KEY_FILE: /certs/ingest.key
+      MQTT_CLIENT_ID: ingest-dev
+      KAFKA_BROKERS: redpanda:9092
+    volumes:
+      - ../../certs/ca.crt:/certs/ca.crt:ro
+      - ../../certs/ingest.crt:/certs/ingest.crt:ro
+      - ../../certs/ingest.key:/certs/ingest.key:ro
+    depends_on:
+      mosquitto: { condition: service_healthy }
+      topics: { condition: service_completed_successfully }
+
+  ingest-test:
+    build: { context: ../.., dockerfile: ingest/Dockerfile, target: test }
+    profiles: [test]
+
   worker-test:
     build: { context: ../.., dockerfile: worker/Dockerfile, target: test }
     profiles: [test]

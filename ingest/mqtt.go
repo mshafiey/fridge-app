@@ -1,0 +1,112 @@
+package main
+
+import (
+	"context"
+	"crypto/tls"
+	"crypto/x509"
+	"errors"
+	"fmt"
+	"log"
+	"os"
+	"sync/atomic"
+	"time"
+
+	mqtt "github.com/eclipse/paho.mqtt.golang"
+	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus/promauto"
+	"github.com/twmb/franz-go/pkg/kgo"
+)
+
+var queuedTotal = promauto.NewCounterVec(prometheus.CounterOpts{
+	Name: "ingest_readings_total",
+	Help: "Readings confirmed by Redpanda, by topic: readings or dlq.",
+}, []string{"topic"})
+
+type mqttIn struct {
+	client     mqtt.Client
+	subscribed atomic.Bool
+}
+
+func (m *mqttIn) ready() bool { return m.subscribed.Load() && m.client.IsConnectionOpen() }
+func (m *mqttIn) disconnect() { m.client.Disconnect(250) }
+
+func sendFail(fail chan<- error, err error) {
+	select {
+	case fail <- err:
+	default: // one error is enough to stop
+	}
+}
+
+// pattern: Competing consumers · 001/T3 · docs/dev/patterns.md#competing-consumers
+// A shared subscription lets more ingest replicas split the readings.
+func connectMQTT(cfg config, kafka *kgo.Client, fail chan<- error) (*mqttIn, error) {
+	tlsCfg, err := clientTLS(cfg)
+	if err != nil {
+		return nil, err
+	}
+	in := &mqttIn{}
+	filter := fmt.Sprintf("$share/ingest/%s/sensors/+/readings", cfg.prefix)
+	opts := mqtt.NewClientOptions().
+		AddBroker(cfg.mqttURL).
+		SetClientID(cfg.clientID).
+		SetTLSConfig(tlsCfg).
+		SetCleanSession(false). // unacked readings come back after a restart
+		SetAutoAckDisabled(true).
+		SetOrderMatters(false).
+		SetDefaultPublishHandler(onReading(cfg.prefix, kafka, fail)).
+		SetConnectionLostHandler(func(_ mqtt.Client, err error) {
+			in.subscribed.Store(false)
+			log.Printf("mqtt connection lost: %v", err)
+		}).
+		SetOnConnectHandler(func(c mqtt.Client) {
+			t := c.Subscribe(filter, 1, nil) // nil: use the default handler
+			if t.Wait() && t.Error() != nil {
+				sendFail(fail, fmt.Errorf("mqtt subscribe: %w", t.Error()))
+				return
+			}
+			in.subscribed.Store(true)
+		})
+	in.client = mqtt.NewClient(opts)
+	if t := in.client.Connect(); t.WaitTimeout(30*time.Second) && t.Error() != nil {
+		return nil, fmt.Errorf("mqtt connect: %w", t.Error())
+	} else if !in.client.IsConnectionOpen() {
+		return nil, errors.New("mqtt connect: timeout")
+	}
+	return in, nil
+}
+
+// pattern: Save-then-confirm · 001/T3 · docs/dev/patterns.md#save-then-confirm
+// The MQTT ack goes out only after Redpanda confirms the record, so a crash loses nothing.
+func onReading(prefix string, kafka *kgo.Client, fail chan<- error) mqtt.MessageHandler {
+	return func(_ mqtt.Client, m mqtt.Message) {
+		rec, good := route(prefix, m.Topic(), m.Payload(), time.Now())
+		kafka.Produce(context.Background(), rec, func(r *kgo.Record, err error) {
+			if err != nil { // retries are done; stop so the broker redelivers to a fresh process
+				sendFail(fail, fmt.Errorf("produce to %s: %w", r.Topic, err))
+				return
+			}
+			topic := "readings"
+			if !good {
+				topic = "dlq"
+			}
+			queuedTotal.WithLabelValues(topic).Inc()
+			m.Ack()
+		})
+	}
+}
+
+func clientTLS(cfg config) (*tls.Config, error) {
+	cert, err := tls.LoadX509KeyPair(cfg.certFile, cfg.keyFile)
+	if err != nil {
+		return nil, err
+	}
+	ca, err := os.ReadFile(cfg.caFile)
+	if err != nil {
+		return nil, err
+	}
+	pool := x509.NewCertPool()
+	if !pool.AppendCertsFromPEM(ca) {
+		return nil, errors.New("no CA certificate in " + cfg.caFile)
+	}
+	return &tls.Config{Certificates: []tls.Certificate{cert}, RootCAs: pool, MinVersion: tls.VersionTLS12}, nil
+}

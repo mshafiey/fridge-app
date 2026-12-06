@@ -44,7 +44,7 @@ flowchart LR
 
 ### Competing consumers
 Several copies of a service read the same stream and split the messages. Ingest uses an MQTT shared subscription; the worker uses a Kafka consumer group.
-- Used in: ingest MQTT subscribe (001), worker consumer (001)
+- Used in: `ingest/mqtt.go` shared subscription (001/T3); worker consumer (001)
 
 ### Queue-based load leveling
 A queue sits between fast senders and a slower reader. Bursts wait in Redpanda, and the worker saves at its own speed.
@@ -52,11 +52,11 @@ A queue sits between fast senders and a slower reader. Bursts wait in Redpanda, 
 
 ### Save-then-confirm
 Confirm a message only after the next step has it safely (at-least-once). Ingest acks MQTT after Redpanda confirms; the worker commits offsets after the DB commit.
-- Used in: ingest publish (001), worker commit (001)
+- Used in: `ingest/mqtt.go` `onReading` (001/T3); worker commit (001)
 
 ### Dead-letter channel
 Messages that can't be processed go to a separate topic, so they are neither lost nor stored as real data.
-- Used in: topic `<prefix>.readings.dlq` (001)
+- Used in: topic `<prefix>.readings.dlq`; `ingest/reading.go` `route` adds `error`, `mqtt_topic`, `received_at` headers and keeps the raw payload (001/T3); checked by `scripts/check-ingest.sh`
 
 ### Idempotent receiver
 Because a message can arrive twice, saving it twice must give one row. We use `reading_id` and `ON CONFLICT DO NOTHING`.
@@ -76,7 +76,7 @@ Every client shows a certificate from our CA; its name (CN) becomes the username
 
 ### Contract-first
 Write the message shape (JSON Schema) first, then the code. Each service tests its messages against it (ADR-0017).
-- Used in: `contracts/` (001)
+- Used in: `contracts/` (001); `ingest/contract_test.go` (001/T3)
 
 ### Versioned migrations
 Numbered SQL files, each applied once and recorded in `schema_migrations`. A file runs in one transaction, so a failed file leaves nothing behind (ADR-0015).
@@ -84,11 +84,11 @@ Numbered SQL files, each applied once and recorded in `schema_migrations`. A fil
 
 ### Health endpoints
 `/healthz` (alive), `/readyz` (dependencies reachable), `/metrics` (Prometheus).
-- Used in: ingest, worker (001)
+- Used in: `ingest/main.go` (001/T3); worker (001)
 
 ### Config from env
 All addresses, names and prefixes come from env, so one image serves every customer.
-- Used in: `worker/worker/cli.py` (001/T2); ingest, simulator (001)
+- Used in: `worker/worker/cli.py` (001/T2); `ingest/main.go` (001/T3); simulator (001)
 
 ## Frontend (planned)
 

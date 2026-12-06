@@ -12,7 +12,7 @@ up: certs
 	$(COMPOSE) up -d --wait
 
 down:
-	$(COMPOSE) down -v
+	$(COMPOSE) --profile app --profile test down -v
 
 migrate: up
 	$(COMPOSE) --profile app run --rm --build migrate
@@ -20,3 +20,6 @@ migrate: up
 check: up
 	scripts/check-broker.sh
 	$(COMPOSE) --profile test run --rm --build worker-test
+	$(COMPOSE) --profile test run --rm --build ingest-test
+	$(COMPOSE) --profile app up -d --build --wait ingest
+	scripts/check-ingest.sh
