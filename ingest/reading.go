@@ -109,15 +109,9 @@ func route(prefix, topic string, payload []byte, now time.Time) (rec *kgo.Record
 			}
 		}
 	}
-	return deadLetter(prefix, topic, payload, now, err), false
-}
-
-// deadLetter keeps the raw payload and says why it was refused.
-func deadLetter(prefix, topic string, payload []byte, now time.Time, err error) *kgo.Record {
-	sensor, _ := sensorFromTopic(topic, prefix)
 	return &kgo.Record{Topic: prefix + ".readings.dlq", Key: []byte(sensor), Value: payload, Headers: []kgo.RecordHeader{
 		{Key: "error", Value: []byte(err.Error())},
 		{Key: "mqtt_topic", Value: []byte(topic)},
 		{Key: "received_at", Value: []byte(now.UTC().Format(time.RFC3339Nano))},
-	}}
+	}}, false
 }

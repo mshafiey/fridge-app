@@ -92,30 +92,20 @@ func (in *mqttIn) onReading(prefix string, kafka *kgo.Client, fail chan<- error)
 		if in.stopping.Load() {
 			return
 		}
-		now := time.Now()
-		done := func(topic string) func(*kgo.Record, error) {
-			return func(r *kgo.Record, err error) {
-				if err != nil { // retries are done; stop so the broker redelivers to a fresh process
-					sendFail(fail, fmt.Errorf("produce to %s: %w", r.Topic, err))
-					return
-				}
-				queuedTotal.WithLabelValues(topic).Inc()
-				m.Ack()
-			}
-		}
-		rec, good := route(prefix, m.Topic(), m.Payload(), now)
+		rec, good := route(prefix, m.Topic(), m.Payload(), time.Now())
+		topic := "readings"
 		if !good {
-			kafka.Produce(context.Background(), rec, done("dlq"))
-			return
+			topic = "dlq"
 		}
 		kafka.Produce(context.Background(), rec, func(r *kgo.Record, err error) {
-			if err == nil || errors.Is(err, kgo.ErrClientClosed) {
-				done("readings")(r, err)
+			// A good reading Redpanda refuses is never moved to the DLQ: we stop unacked, so the
+			// broker keeps it until Redpanda is fixed. The DLQ is only for bad input.
+			if err != nil {
+				sendFail(fail, fmt.Errorf("produce to %s: %w", r.Topic, err))
 				return
 			}
-			// Refused for good (e.g. bad topic): keep the reading in the DLQ, not in a crash loop.
-			// TryProduce: a blocking Produce inside a callback can deadlock.
-			kafka.TryProduce(context.Background(), deadLetter(prefix, m.Topic(), m.Payload(), now, err), done("dlq"))
+			queuedTotal.WithLabelValues(topic).Inc()
+			m.Ack()
 		})
 	}
 }
