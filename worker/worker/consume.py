@@ -93,7 +93,7 @@ def run(dsn: str, prefix: str, brokers: str, port: int) -> None:
 
     def ready():
         try:
-            with psycopg.connect(dsn, connect_timeout=1) as c:
+            with psycopg.connect(dsn, connect_timeout=2) as c:  # psycopg 3 waits at least 2 s anyway
                 c.execute("SELECT 1")
             # The consumer does not auto-create topics; a missing one is an error entry, not an exception.
             err = consumer.list_topics(topic, timeout=1).topics[topic].error

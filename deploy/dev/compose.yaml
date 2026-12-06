@@ -103,7 +103,8 @@ services:
       DATABASE_URL: postgresql://dev@db/dev
       PGPASSWORD: ${POSTGRES_PASSWORD:-dev}  # separate: any character works
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8080/readyz', timeout=3)"]
+      # timeout above /readyz's worst case: DB connect 2 s + topic check 1 s
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8080/readyz', timeout=5)"]
       interval: 2s
       retries: 20
     depends_on:
