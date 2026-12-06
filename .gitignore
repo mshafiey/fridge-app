@@ -4,3 +4,4 @@
 *.key
 kubeconfig*
 .DS_Store
+certs/

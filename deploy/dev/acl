@@ -1,0 +1,9 @@
+# pattern: mTLS + topic ACL · 001/T1 · docs/dev/patterns.md#mtls--topic-acl
+# Dev customer prefix: dev
+# Ingest may read every sensor's readings.
+user ingest
+topic read dev/sensors/+/readings
+
+# Each sensor may write only to its own topic (%u = certificate CN).
+# This also lets "ingest" write dev/sensors/ingest/readings; the worker drops it as an unknown sensor (ADR-0014).
+pattern write dev/sensors/%u/readings

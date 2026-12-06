@@ -3,10 +3,10 @@
 Refrigerator temperature management service. Kubernetes-friendly (container image, health/readiness endpoints, config via env).
 
 ## Status (2026-12-06)
-- Branch `plan/architecture-and-prototype` (not merged, no code yet): decisions, ADRs 0009–0019, prototype, spec 001, `docs/dev/` (architecture, patterns).
+- `main` has the plan: decisions, ADRs 0009–0019, prototype, spec 001, `docs/dev/` (architecture, patterns).
 - Prototype: `prototype/` has dashboard, fridges, places, people (fake data).
 - Spec 001 `specs/001-sensor-readings/`: `spec.md` + `plan.md` approved, `contracts/` added, `tasks.md` approved (6 tasks).
-- Next: start Task 1 (dev stack).
+- Task 1 (dev stack) done and merged. Next: Task 2 (database + `worker migrate`).
 - Ask the user one question at a time when deciding things.
 
 ## Product

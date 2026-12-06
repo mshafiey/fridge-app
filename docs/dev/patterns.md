@@ -32,6 +32,7 @@ flowchart LR
 | [Idempotent receiver](#idempotent-receiver) | Worker | Same reading twice = one row |
 | [Batch insert](#batch-insert) | Worker | Fewer DB round trips |
 | [Cache-aside](#cache-aside) | Worker | Fast sensor lookups |
+| [mTLS + topic ACL](#mtls--topic-acl) | Mosquitto | Only real sensors, each on its own topic |
 | [Contract-first](#contract-first) | All services | Services agree on messages first |
 | [Health endpoints](#health-endpoints) | All services | Kubernetes can check them |
 | [Config from env](#config-from-env) | All services | Same image for every customer |
@@ -67,6 +68,10 @@ Write many rows in one statement: up to 500 messages or 200 ms.
 ### Cache-aside
 Keep the list of active sensors in memory and refresh it every 30 s, instead of asking the DB for every reading.
 - Used in: worker sensor check (001)
+
+### mTLS + topic ACL
+Every client shows a certificate from our CA; its name (CN) becomes the username. The ACL lets each sensor write only to its own topic, and only ingest may read (ADR-0012).
+- Used in: `deploy/dev/mosquitto.conf`, `deploy/dev/acl`, checked by `scripts/check-broker.sh` (001/T1)
 
 ### Contract-first
 Write the message shape (JSON Schema) first, then the code. Each service tests its messages against it (ADR-0017).
