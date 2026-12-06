@@ -1,0 +1,61 @@
+# pattern: Contract-first · 001/T4 · docs/dev/patterns.md#contract-first
+import json
+from pathlib import Path
+
+import pytest
+from jsonschema import Draft202012Validator
+from referencing import Registry, Resource
+
+from worker.readings import parse
+
+CONTRACTS = Path("contracts")
+GOOD = {
+    "reading_id": "0b9c2f4e-8a1d-4c3b-9e7f-1a2b3c4d5e6f",
+    "measured_at": "2026-12-05T10:15:00Z",
+    "temperature_c": 4.2,
+    "humidity_pct": 71,
+    "sensor_id": "s-1",
+    "received_at": "2026-12-05T10:15:00.123456789Z",
+}
+
+
+def queued_schema():
+    schemas = {p.name: json.loads(p.read_text()) for p in CONTRACTS.glob("*.json")}
+    registry = Registry().with_resources((n, Resource.from_contents(s)) for n, s in schemas.items())
+    return Draft202012Validator(schemas["queued-reading.schema.json"], registry=registry)
+
+
+def test_good_message_matches_contract_and_parses():
+    queued_schema().validate(GOOD)
+    r = parse(json.dumps(GOOD).encode())
+    assert r["sensor_id"] == "s-1" and r["humidity_pct"] == 71.0
+    assert r["measured_at"].utcoffset().total_seconds() == 0
+
+
+@pytest.mark.parametrize("change", [
+    {"reading_id": "not-a-uuid"},
+    {"reading_id": 5},
+    {"measured_at": "yesterday"},
+    {"measured_at": "2026-12-05T10:15:00"},  # no time zone
+    {"temperature_c": "4.2"},
+    {"temperature_c": True},
+    {"humidity_pct": None},
+    {"sensor_id": ""},
+    {"extra": 1},
+])
+def test_bad_message_is_refused(change):
+    with pytest.raises(ValueError):
+        parse(json.dumps(GOOD | change).encode())
+
+
+@pytest.mark.parametrize("value", [None, b"", b"{", b"[]", b"\xff", b'{"temperature_c": NaN}'])
+def test_broken_message_is_refused(value):
+    with pytest.raises(ValueError):
+        parse(value)
+
+
+def test_missing_field_is_refused():
+    msg = dict(GOOD)
+    del msg["received_at"]
+    with pytest.raises(ValueError):
+        parse(json.dumps(msg).encode())

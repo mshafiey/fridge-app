@@ -1,25 +1,11 @@
-import os
-import uuid
 from pathlib import Path
 
 import psycopg
 import pytest
-from psycopg.conninfo import make_conninfo
 
 from worker.migrate import migrate
 
-URL = os.environ["DATABASE_URL"]
 MIGRATIONS = Path("db/migrations")
-
-
-@pytest.fixture
-def fresh_db():
-    name = "test_" + uuid.uuid4().hex[:8]
-    with psycopg.connect(URL, autocommit=True) as conn:
-        conn.execute(f"CREATE DATABASE {name}")
-    yield make_conninfo(URL, dbname=name)
-    with psycopg.connect(URL, autocommit=True) as conn:
-        conn.execute(f"DROP DATABASE {name} WITH (FORCE)")
 
 
 def test_migrate_twice_creates_tables_once(fresh_db):

@@ -24,3 +24,5 @@ check: up
 	$(COMPOSE) --profile test run --rm --build ingest-test
 	$(COMPOSE) --profile app up -d --build --wait ingest
 	scripts/check-ingest.sh
+	$(COMPOSE) --profile app run --rm --build migrate
+	scripts/check-worker.sh

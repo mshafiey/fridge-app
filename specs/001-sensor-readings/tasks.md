@@ -18,14 +18,14 @@ Every PR: code tags + `docs/dev/patterns.md` "Used in" (ADR-0018), `make check` 
   - `worker/` Python skeleton with `worker migrate` (plain SQL, numbered, applied once).
   - Done when: migrate runs twice without error and the tables exist.
 
-- [ ] **Task 3** — Ingest: MQTT → Redpanda (PR: #4)
+- [x] **Task 3** — Ingest: MQTT → Redpanda (PR: #4)
   - Shared subscription, QoS 1, checks (JSON shape, physical limits, not >5 min in the future).
   - Parse `reading_id` (UUID) and `measured_at` for real: JSON Schema `format` is not checked by default, and one bad value would block a whole DB batch.
   - Good → `<prefix>.readings` (key = sensor ID); bad → `<prefix>.readings.dlq`; MQTT ack after Redpanda confirms.
   - `/healthz`, `/readyz`, `/metrics`; env config; Dockerfile.
   - Done when: unit + contract tests pass and a hand-published reading lands on the topic.
 
-- [ ] **Task 4** — Worker: Redpanda → DB (PR: #)
+- [x] **Task 4** — Worker: Redpanda → DB (PR: #)
   - Consumer group `worker`; batches of 500 messages or 200 ms; `ON CONFLICT DO NOTHING`.
   - Sensor list cache (30 s); unknown or inactive sensors dropped and counted.
   - Offset commit after DB commit; `/healthz`, `/readyz`, `/metrics`; Dockerfile.

@@ -92,6 +92,24 @@ services:
       mosquitto: { condition: service_healthy }
       topics: { condition: service_completed_successfully }
 
+  worker:
+    build: { context: ../.., dockerfile: worker/Dockerfile, target: app }
+    profiles: [app]
+    command: run
+    restart: on-failure  # the worker exits on any error; a restart reads the uncommitted batch again
+    environment:
+      CUSTOMER_PREFIX: dev
+      KAFKA_BROKERS: redpanda:9092
+      DATABASE_URL: postgresql://dev@db/dev
+      PGPASSWORD: ${POSTGRES_PASSWORD:-dev}  # separate: any character works
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8080/readyz', timeout=3)"]
+      interval: 2s
+      retries: 20
+    depends_on:
+      db: { condition: service_healthy }
+      topics: { condition: service_completed_successfully }
+
   ingest-test:
     build: { context: ../.., dockerfile: ingest/Dockerfile, target: test }
     profiles: [test]
