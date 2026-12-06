@@ -2,8 +2,9 @@ COMPOSE = docker compose -f deploy/dev/compose.yaml
 
 .PHONY: certs up down check
 
-certs: certs/ca.crt
-certs/ca.crt:
+# The last file the script writes: a half-finished run is redone.
+certs: certs/test-sensor-a.crt
+certs/test-sensor-a.crt:
 	scripts/dev-certs.sh
 
 up: certs

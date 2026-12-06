@@ -18,6 +18,7 @@ sign broker "DNS:mosquitto,DNS:localhost"
 sign ingest
 sign test-sensor-a
 
-# The broker runs as another user inside its container; dev keys must be readable.
-chmod 644 *.key
+# The broker runs as another user in its container; only its key is made readable.
+chmod 600 *.key
+chmod 644 broker.key
 echo "certs ready in certs/"
