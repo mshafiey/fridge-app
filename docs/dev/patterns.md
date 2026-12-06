@@ -34,6 +34,7 @@ flowchart LR
 | [Cache-aside](#cache-aside) | Worker | Fast sensor lookups |
 | [mTLS + topic ACL](#mtls--topic-acl) | Mosquitto | Only real sensors, each on its own topic |
 | [Contract-first](#contract-first) | All services | Services agree on messages first |
+| [Versioned migrations](#versioned-migrations) | Worker, DB | Same schema everywhere, applied once |
 | [Health endpoints](#health-endpoints) | All services | Kubernetes can check them |
 | [Config from env](#config-from-env) | All services | Same image for every customer |
 | [Container / presentational components](#container--presentational-components) | UI | Planned (UI spec) |
@@ -77,13 +78,17 @@ Every client shows a certificate from our CA; its name (CN) becomes the username
 Write the message shape (JSON Schema) first, then the code. Each service tests its messages against it (ADR-0017).
 - Used in: `contracts/` (001)
 
+### Versioned migrations
+Numbered SQL files, each applied once and recorded in `schema_migrations`. A file runs in one transaction, so a failed file leaves nothing behind (ADR-0015).
+- Used in: `db/migrations/`, `worker/worker/migrate.py` (001/T2)
+
 ### Health endpoints
 `/healthz` (alive), `/readyz` (dependencies reachable), `/metrics` (Prometheus).
 - Used in: ingest, worker (001)
 
 ### Config from env
 All addresses, names and prefixes come from env, so one image serves every customer.
-- Used in: ingest, worker, simulator (001)
+- Used in: `worker/worker/cli.py` (001/T2); ingest, simulator (001)
 
 ## Frontend (planned)
 

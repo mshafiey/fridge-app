@@ -9,7 +9,7 @@
       "type": "object",
       "required": ["reading_id", "measured_at", "temperature_c", "humidity_pct"],
       "properties": {
-        "reading_id": { "type": "string", "format": "uuid", "description": "Made by the sensor; used to drop duplicates." },
+        "reading_id": { "type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", "description": "Made by the sensor; used to drop duplicates." },
         "measured_at": { "type": "string", "format": "date-time", "description": "When measured, UTC." },
         "temperature_c": { "type": "number", "minimum": -50, "maximum": 60 },
         "humidity_pct": { "type": "number", "minimum": 0, "maximum": 100 }

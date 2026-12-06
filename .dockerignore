@@ -1,0 +1,6 @@
+# Keep keys, env files and unrelated folders out of image builds.
+certs/
+.env
+.env.*
+prototype/
+.git/

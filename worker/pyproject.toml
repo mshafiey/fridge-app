@@ -1,0 +1,15 @@
+[project]
+name = "fridge-worker"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = ["psycopg[binary]==3.2.3"]
+
+[project.scripts]
+worker = "worker.cli:main"
+
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["worker"]
