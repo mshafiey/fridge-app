@@ -79,8 +79,24 @@ INDEX readings (fridge_id, measured_at DESC)
 - Sensor clock wrong: future readings are dropped; old buffered ones are kept.
 - Many simulator certs: signed in memory, so thousands take seconds.
 
+## 🧩 Patterns
+| Part | Pattern | Why |
+|:--|:--|:--|
+| Ingest + worker | Competing consumers | More copies share the load |
+| Redpanda | Queue-based load leveling | Bursts wait in the queue, the DB is not flooded |
+| Ingest | Save-then-confirm (at-least-once) | MQTT ack only after Redpanda has it: nothing lost |
+| Ingest + worker | Dead-letter channel | Bad messages are kept aside, not lost or stored |
+| Worker | Idempotent receiver | Same reading twice = one row |
+| Worker | Batch insert | Fewer DB round trips |
+| Worker | Cache-aside | Sensor list in memory, refreshed every 30 s |
+| All | Contract-first | `contracts/` written before the code |
+| All | Health endpoints, config from env | Kubernetes can run and check them |
+
+Each pattern gets one tag in code and a section in [`docs/dev/patterns.md`](../../docs/dev/patterns.md) (ADR-0018).
+
 ## 🗂️ ADRs
 - ADR-0014: the worker drops unknown sensors (updates ADR-0012).
 - ADR-0015: plain SQL migrations run by `worker migrate`.
 - ADR-0016: simulator in Go.
 - ADR-0017: one repo, separate services, JSON Schema contracts.
+- ADR-0018: pattern tags in code, `docs/dev/` + `docs/ai/`, history in git.
