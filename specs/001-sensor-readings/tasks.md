@@ -18,7 +18,7 @@ Every PR: code tags + `docs/dev/patterns.md` "Used in" (ADR-0018), `make check` 
   - `worker/` Python skeleton with `worker migrate` (plain SQL, numbered, applied once).
   - Done when: migrate runs twice without error and the tables exist.
 
-- [ ] **Task 3** — Ingest: MQTT → Redpanda (PR: #)
+- [ ] **Task 3** — Ingest: MQTT → Redpanda (PR: #3)
   - Shared subscription, QoS 1, checks (JSON shape, physical limits, not >5 min in the future).
   - Parse `reading_id` (UUID) and `measured_at` for real: JSON Schema `format` is not checked by default, and one bad value would block a whole DB batch.
   - Good → `<prefix>.readings` (key = sensor ID); bad → `<prefix>.readings.dlq`; MQTT ack after Redpanda confirms.
