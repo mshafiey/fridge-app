@@ -13,7 +13,7 @@ Every PR: code tags + `docs/dev/patterns.md` "Used in" (ADR-0018), `make check` 
   - `make up`, `make down`; remove `src/` and `tests/` placeholders.
   - Done when: `make check` starts the stack and shows that a client without a cert is refused and that a sensor can't publish to another sensor's topic.
 
-- [ ] **Task 2** — Database + `worker migrate` (PR: #2)
+- [x] **Task 2** — Database + `worker migrate` (PR: #2)
   - `db/migrations/0001_init.sql`: `places`, `fridges`, `readings` hypertable + index.
   - `worker/` Python skeleton with `worker migrate` (plain SQL, numbered, applied once).
   - Done when: migrate runs twice without error and the tables exist.
@@ -39,3 +39,8 @@ Every PR: code tags + `docs/dev/patterns.md` "Used in" (ADR-0018), `make check` 
 - [ ] **Task 6** — Load test profiles (PR: #)
   - Profiles `steady`, `stepup`, `spike`; simulator image to run as a job on the local cluster.
   - Done when: each profile runs and writes a result file with throughput and p50/p95/p99 latency.
+
+## Follow-ups (from PR #2 review)
+
+- [ ] Backup and restore: a tested recovery plan before migrations run on production data.
+- [ ] Decision (ADR): SQLAlchemy 2.x for DB access and Alembic for versioned migrations (incl. TimescaleDB DDL), for the next DB/API step.
