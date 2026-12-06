@@ -7,7 +7,7 @@
 Each task = one small PR. Keep order.
 Every PR: code tags + `docs/dev/patterns.md` "Used in" (ADR-0018), `make check` green, reviews done.
 
-- [ ] **Task 1** — Dev stack (PR: #)
+- [x] **Task 1** — Dev stack (merged locally, no remote yet)
   - `deploy/dev/compose.yaml`: Mosquitto (8883, mTLS, ACL), Redpanda (`--smp 1 --memory 1G`), TimescaleDB.
   - `scripts/dev-certs.sh`: dev CA, broker cert, ingest cert; output in git-ignored `certs/`.
   - `make up`, `make down`; remove `src/` and `tests/` placeholders.
