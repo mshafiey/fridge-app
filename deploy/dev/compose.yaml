@@ -75,6 +75,7 @@ services:
   ingest:
     build: { context: ../.., dockerfile: ingest/Dockerfile, target: app }
     profiles: [app]
+    restart: on-failure  # ingest exits on MQTT connection loss; a restart resumes its session
     environment:
       CUSTOMER_PREFIX: dev
       MQTT_URL: mqtts://mosquitto:8883

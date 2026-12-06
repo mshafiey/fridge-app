@@ -10,11 +10,12 @@ The broker only does this for a persistent session (clean session off), and only
 A Kubernetes Deployment gives each new pod a new name, so the old session and its readings would be left behind.
 
 ## 🎯 Decision
-**Ingest uses a persistent MQTT session with a stable client ID per replica: it runs as a StatefulSet, and the client ID is the pod name (`ingest-0`, `ingest-1`, ...).**
+**Ingest uses a persistent MQTT session with a stable client ID per replica: it runs as a StatefulSet, and the client ID is the customer prefix plus the pod name (`acme-ingest-0`, `acme-ingest-1`, ...).**
 
 ## 💡 Why
 - No lost readings when a pod restarts: the same name picks up its session.
 - No config per pod: the hostname is the pod name; `MQTT_CLIENT_ID` can override it.
+- The prefix keeps IDs apart on the shared broker: client IDs are broker-wide.
 - On connection loss ingest exits instead of reconnecting, so an ack never goes to the wrong message.
 
 ## ⚖️ Options we looked at

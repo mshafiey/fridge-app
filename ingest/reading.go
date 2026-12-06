@@ -94,8 +94,10 @@ func route(prefix, topic string, payload []byte, now time.Time) (rec *kgo.Record
 		var q queued
 		if q, err = parseReading(payload, now); err == nil {
 			q.SensorID = sensor
-			value, _ := json.Marshal(q) // plain struct: cannot fail
-			return &kgo.Record{Topic: prefix + ".readings", Key: []byte(sensor), Value: value}, true
+			var value []byte // marshal can fail: a year that becomes < 0 in UTC
+			if value, err = json.Marshal(q); err == nil {
+				return &kgo.Record{Topic: prefix + ".readings", Key: []byte(sensor), Value: value}, true
+			}
 		}
 	}
 	return &kgo.Record{Topic: prefix + ".readings.dlq", Key: []byte(sensor), Value: payload, Headers: []kgo.RecordHeader{

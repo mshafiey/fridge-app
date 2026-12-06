@@ -98,6 +98,7 @@ func TestRouteBadGoesToDLQ(t *testing.T) {
 		"bad reading":     {"acme/sensors/s-1/readings", "hi"},
 		"other prefix":    {"other/sensors/s-1/readings", payload()},
 		"no sensor in it": {"acme/sensors//readings", payload()},
+		"year < 0 in UTC": {"acme/sensors/s-1/readings", payload("measured_at", `"0000-01-01T00:00:00+01:00"`)},
 	} {
 		rec, good := route("acme", tc.topic, []byte(tc.payload), now)
 		if good || rec.Topic != "acme.readings.dlq" || string(rec.Value) != tc.payload {

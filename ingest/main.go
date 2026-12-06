@@ -41,7 +41,7 @@ func loadConfig() (config, error) {
 		certFile: need("MQTT_CERT_FILE"),
 		keyFile:  need("MQTT_KEY_FILE"),
 		brokers:  splitTrim(need("KAFKA_BROKERS")),
-		clientID: envOr("MQTT_CLIENT_ID", host),
+		clientID: os.Getenv("MQTT_CLIENT_ID"),
 		httpAddr: envOr("HTTP_ADDR", ":8080"),
 	}
 	if len(missing) > 0 {
@@ -49,6 +49,9 @@ func loadConfig() (config, error) {
 	}
 	if !prefixRe.MatchString(c.prefix) { // goes into MQTT filters and Kafka topic names
 		return c, fmt.Errorf("CUSTOMER_PREFIX %q: use only a-z, 0-9 and -", c.prefix)
+	}
+	if c.clientID == "" { // client IDs are broker-wide: two customers' "ingest-0" must not clash
+		c.clientID = c.prefix + "-" + host
 	}
 	return c, nil
 }
