@@ -35,6 +35,8 @@ def test_good_message_matches_contract_and_parses():
 @pytest.mark.parametrize("change", [
     {"reading_id": "not-a-uuid"},
     {"reading_id": 5},
+    {"reading_id": "0b9c2f4e8a1d4c3b9e7f1a2b3c4d5e6f"},  # no hyphens
+    {"measured_at": "2026-W49-6T10:15:00Z"},  # ISO week date, not RFC 3339
     {"measured_at": "yesterday"},
     {"measured_at": "2026-12-05T10:15:00"},  # no time zone
     {"temperature_c": "4.2"},
@@ -54,6 +56,13 @@ def test_bad_message_is_refused(change):
 def test_broken_message_is_refused(value):
     with pytest.raises(ValueError):
         parse(value)
+
+
+@pytest.mark.parametrize("raw", ["NaN", "Infinity", "1" + "0" * 400])
+def test_non_finite_or_huge_number_is_refused(raw):
+    msg = json.dumps(GOOD).replace('"temperature_c": 4.2', f'"temperature_c": {raw}')
+    with pytest.raises(ValueError):
+        parse(msg.encode())
 
 
 def test_tiny_value_is_rounded_to_fit_the_db():

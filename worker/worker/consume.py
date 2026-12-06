@@ -114,6 +114,8 @@ def run(dsn: str, prefix: str, brokers: str, port: int) -> None:
                     continue
                 handle(msgs, conn, sensors, dlq.send)
                 dlq.confirm()
-                consumer.commit(asynchronous=False)
+                failed = [p for p in consumer.commit(asynchronous=False) if p.error]
+                if failed:  # commit() reports per-partition errors without raising
+                    raise KafkaException(failed[0].error)
         finally:
             consumer.close()

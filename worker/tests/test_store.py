@@ -56,6 +56,14 @@ def test_bad_message_goes_to_dlq_and_batch_still_saves(db):
     assert count(db) == 1 and dead == ["temperature_c is not a number"]
 
 
+def test_huge_number_goes_to_dlq_and_batch_still_saves(db):
+    dead = []
+    huge = Msg()
+    huge._value = huge._value.replace(b'"temperature_c": 4.2', b'"temperature_c": 1' + b"0" * 400)
+    handle([huge, Msg()], db, Sensors(), lambda m, e: dead.append(e))
+    assert count(db) == 1 and dead == ["temperature_c out of physical limits"]
+
+
 def test_tiny_value_is_stored(db):
     handle([Msg(humidity_pct=1e-50)], db, Sensors(), lambda m, e: None)
     assert count(db) == 1
