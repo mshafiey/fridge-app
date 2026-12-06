@@ -1,6 +1,8 @@
 # Plan: Sensor readings (sensor → database)
 
-Spec: [spec.md](spec.md)
+| Status | Date | Spec |
+|:--|:--|:--|
+| ✅ Approved | 2026-12-06 | [spec.md](spec.md) |
 
 ## 🔀 Flow
 ```
