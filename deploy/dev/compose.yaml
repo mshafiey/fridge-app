@@ -37,6 +37,14 @@ services:
       POSTGRES_DB: dev
     ports: ["127.0.0.1:5432:5432"]
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "dev"]
+      # TCP, not the socket: the init server only listens on the socket.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "dev"]
       interval: 3s
       retries: 20
+
+  # Test client for make check; runs on this project's network, never starts with "up".
+  mqtt-client:
+    image: eclipse-mosquitto:2.0.20
+    profiles: [test]
+    volumes:
+      - ../../certs:/certs:ro

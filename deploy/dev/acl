@@ -1,4 +1,4 @@
-# pattern: mTLS + topic ACL · 001/T1 · docs/adr/0012-mqtt-mtls-sensors.md
+# pattern: mTLS + topic ACL · 001/T1 · docs/dev/patterns.md#mtls--topic-acl
 # Dev customer prefix: dev
 # Ingest may read every sensor's readings.
 user ingest
