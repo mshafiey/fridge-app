@@ -2,7 +2,7 @@
 name = "fridge-worker"
 version = "0.1.0"
 requires-python = ">=3.12"
-dependencies = ["psycopg[binary]==3.2.3"]
+dependencies = ["psycopg[binary]==3.2.3", "confluent-kafka==2.6.1", "prometheus-client==0.21.1"]
 
 [project.scripts]
 worker = "worker.cli:main"

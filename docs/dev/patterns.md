@@ -44,7 +44,7 @@ flowchart LR
 
 ### Competing consumers
 Several copies of a service read the same stream and split the messages. Ingest uses an MQTT shared subscription; the worker uses a Kafka consumer group.
-- Used in: `ingest/mqtt.go` shared subscription (001/T3); worker consumer (001)
+- Used in: `ingest/mqtt.go` shared subscription (001/T3); `worker/worker/consume.py` `run`, group `<prefix>.worker` (001/T4)
 
 ### Queue-based load leveling
 A queue sits between fast senders and a slower reader. Bursts wait in Redpanda, and the worker saves at its own speed.
@@ -52,23 +52,23 @@ A queue sits between fast senders and a slower reader. Bursts wait in Redpanda, 
 
 ### Save-then-confirm
 Confirm a message only after the next step has it safely (at-least-once). Ingest acks MQTT after Redpanda confirms; the worker commits offsets after the DB commit.
-- Used in: `ingest/mqtt.go` `onReading` (001/T3); worker commit (001)
+- Used in: `ingest/mqtt.go` `onReading` (001/T3); `worker/worker/consume.py` `run` commits after DB + DLQ (001/T4)
 
 ### Dead-letter channel
 Messages that can't be processed go to a separate topic, so they are neither lost nor stored as real data.
-- Used in: topic `<prefix>.readings.dlq`; `ingest/reading.go` `route` adds `error`, `mqtt_topic`, `received_at` headers and keeps the raw payload (001/T3); checked by `scripts/check-ingest.sh`
+- Used in: topic `<prefix>.readings.dlq`; `ingest/reading.go` `route` adds `error`, `mqtt_topic`, `received_at` headers and keeps the raw payload (001/T3); checked by `scripts/check-ingest.sh`; `worker/worker/consume.py` `DeadLetters` for messages that fail `readings.parse` (001/T4)
 
 ### Idempotent receiver
 Because a message can arrive twice, saving it twice must give one row. We use `reading_id` and `ON CONFLICT DO NOTHING`.
-- Used in: worker insert (001)
+- Used in: `worker/worker/store.py` `insert`, checked by `scripts/check-worker.sh` (001/T4)
 
 ### Batch insert
 Write many rows in one statement: up to 500 messages or 200 ms.
-- Used in: worker insert (001)
+- Used in: `worker/worker/store.py` `insert` (001/T4)
 
 ### Cache-aside
 Keep the list of active sensors in memory and refresh it every 30 s, instead of asking the DB for every reading.
-- Used in: worker sensor check (001)
+- Used in: `worker/worker/store.py` `Sensors` (001/T4)
 
 ### mTLS + topic ACL
 Every client shows a certificate from our CA; its name (CN) becomes the username. The ACL lets each sensor write only to its own topic, and only ingest may read (ADR-0012).
@@ -76,7 +76,7 @@ Every client shows a certificate from our CA; its name (CN) becomes the username
 
 ### Contract-first
 Write the message shape (JSON Schema) first, then the code. Each service tests its messages against it (ADR-0017).
-- Used in: `contracts/` (001); `ingest/contract_test.go` (001/T3)
+- Used in: `contracts/` (001); `ingest/contract_test.go` (001/T3); `worker/tests/test_readings.py` (001/T4)
 
 ### Versioned migrations
 Numbered SQL files, each applied once and recorded in `schema_migrations`. A file runs in one transaction, so a failed file leaves nothing behind (ADR-0015).
@@ -84,7 +84,7 @@ Numbered SQL files, each applied once and recorded in `schema_migrations`. A fil
 
 ### Health endpoints
 `/healthz` (alive), `/readyz` (dependencies reachable), `/metrics` (Prometheus).
-- Used in: `ingest/health.go` (001/T3); worker (001)
+- Used in: `ingest/health.go` (001/T3); `worker/worker/health.py` (001/T4)
 
 ### Config from env
 All addresses, names and prefixes come from env, so one image serves every customer.
